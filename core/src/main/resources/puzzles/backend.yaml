@@ -1,0 +1,3503 @@
+field: Backend
+topics:
+  Python:
+  - id: python-line-1
+    type: line
+    level: 1
+    prompt: Return the largest number in the list
+    code: |
+      def largest(nums):
+          best = 0
+          for n in nums:
+              if n > best:
+                  best = n
+          return best
+    bug_line: 2
+    fix: best = nums[0]
+    why: Starting at 0 breaks for all-negative lists. largest([-5, -2]) returns 0, which is not in the list.
+  - id: python-line-2
+    type: line
+    level: 1
+    prompt: Count how often each word appears
+    code: |
+      def count_words(text):
+          counts = {}
+          for word in text.split():
+              counts[word] += 1
+          return counts
+    bug_line: 4
+    fix: counts[word] = counts.get(word, 0) + 1
+    why: The first time a word appears it has no key yet, so += raises KeyError. collections.Counter also solves this.
+  - id: python-line-3
+    type: line
+    level: 1
+    prompt: Read a file and process its lines
+    code: |
+      def load_rows(path):
+          f = open(path)
+          rows = f.readlines()
+          process(rows)
+          return len(rows)
+    bug_line: 2
+    fix: "with open(path) as f:"
+    why: The file is never closed. In a long-running app that leaks file handles. A with block closes it even if process() fails.
+  - id: python-line-4
+    type: line
+    level: 2
+    prompt: Add a tag to a fresh list each time
+    code: |
+      def add_tag(tag, tags=[]):
+          tags.append(tag)
+          return tags
+
+      add_tag("a")
+      add_tag("b")  # expect ["b"]
+    bug_line: 1
+    fix: 'def add_tag(tag, tags=None):  # then: tags = tags or []'
+    why: Python creates the default list once and reuses it. The second call returns ["a", "b"].
+  - id: python-line-5
+    type: line
+    level: 2
+    prompt: Remove every even number
+    code: |
+      nums = [1, 2, 4, 5, 6]
+      for n in nums:
+          if n % 2 == 0:
+              nums.remove(n)
+      print(nums)  # expect [1, 5]
+    bug_line: 2
+    fix: 'for n in nums[:]:'
+    why: Removing items while looping shifts the list, so the loop skips the next item. This prints [1, 4, 5]. Loop over a copy.
+  - id: python-line-6
+    type: line
+    level: 3
+    prompt: Check a login password
+    code: |
+      def check(user, password):
+          if user.password == password:
+              return True
+          return False
+    bug_line: 2
+    fix: return bcrypt.checkpw(password.encode(), user.password_hash)
+    why: This means passwords are stored in plain text. Store only a slow hash (bcrypt, argon2) and compare with the library's check.
+  - id: python-list-multiply
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      a = [[0] * 3] * 3
+      a[0][0] = 1
+      print(a)
+    options:
+    - '[[1, 0, 0], [1, 0, 0], [1, 0, 0]]'
+    - '[[1, 0, 0], [0, 0, 0], [0, 0, 0]]'
+    - '[[1, 1, 1], [0, 0, 0], [0, 0, 0]]'
+    - TypeError
+    answers:
+    - A
+    why: '* 3 repeats the same inner list three times. Build rows separately: [[0] * 3 for _ in range(3)].'
+  - id: python-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement that is WRONG.
+    options:
+    - is compares identity, == compares value
+    - A tuple can never contain a mutable object
+    - Dicts keep insertion order since Python 3.7
+    - 'A bare except: only catches Exception subclasses'
+    answers:
+    - B
+    - D
+    why: A tuple can hold a list. A bare except catches BaseException too, including KeyboardInterrupt and SystemExit. Catch Exception explicitly.
+  - id: python-late-binding
+    type: line
+    level: 3
+    prompt: Collect functions that return 0, 1 and 2
+    code: |
+      funcs = []
+      for i in range(3):
+          funcs.append(lambda: i)
+      print([f() for f in funcs])  # expect [0, 1, 2]
+    bug_line: 3
+    fix: 'funcs.append(lambda i=i: i)'
+    why: Closures look up i when they run, not when they are made. By then i is 2, so this prints [2, 2, 2]. Bind it with a default argument.
+  - id: python-slice-end
+    type: line
+    level: 1
+    prompt: Return the last 3 items
+    code: |
+      def last_three(items):
+          if not items:
+              return []
+          return items[-3:-1]
+
+      print(last_three([1, 2, 3, 4, 5]))  # [3, 4, 5]
+    bug_line: 4
+    fix: return items[-3:]
+    why: The end of a slice is excluded, so -3:-1 drops the last item.
+  - id: python-dict-alias
+    type: line
+    level: 2
+    prompt: Merge user settings over the defaults without changing the defaults
+    code: |
+      def merged(defaults, user):
+          result = defaults
+          result.update(user)
+          return result
+    bug_line: 2
+    fix: result = dict(defaults)
+    why: Assignment does not copy a dict. update changes defaults itself, so every later call sees the old user's values.
+  - id: python-division
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      print(7 // 2, 7 / 2)
+    options:
+    - 3 3.5
+    - 3.5 3.5
+    - 3 3
+    - 4 3.5
+    answers:
+    - A
+    why: In Python 3 / always gives a float and // rounds down.
+  - id: python-zero-is-falsy
+    type: line
+    level: 2
+    prompt: Show "unknown" only when the price is missing. 0 is a real price.
+    code: |
+      def label(price):
+          if not price:
+              return "unknown"
+          return f"${price}"
+    bug_line: 2
+    fix: "if price is None:"
+    why: not price is also true for 0, so free items show unknown.
+  - id: python-generator-once
+    type: line
+    level: 2
+    prompt: Get the sum and the biggest of the squares
+    code: |
+      nums = (n * n for n in range(5))
+      total = sum(nums)
+      biggest = max(nums)
+      print(f"sum={total} max={biggest}")
+    bug_line: 1
+    fix: nums = [n * n for n in range(5)]
+    why: A generator can be read only once. sum uses it up, so max gets nothing and raises ValueError.
+  - id: python-list-plus-equals
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      a = [1, 2, 3]
+      b = a
+      a += [4]
+      print(b)
+    options:
+    - "[1, 2, 3, 4]"
+    - "[1, 2, 3]"
+    - It raises TypeError
+    - None
+    answers:
+    - A
+    why: += on a list extends it in place and b is the same list. a = a + [4] would build a new list.
+  - id: python-immutable
+    type: choice
+    level: 1
+    prompt: Select every immutable type.
+    options:
+    - tuple
+    - list
+    - str
+    - dict
+    answers:
+    - A
+    - C
+    why: Tuples and strings cannot change after creation. Lists and dicts can.
+  - id: python-finally-return
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      def f():
+          try:
+              return "try"
+          finally:
+              return "finally"
+      print(f())
+    options:
+    - finally
+    - try
+    - try, then finally
+    - It raises an error
+    answers:
+    - A
+    why: A return in finally replaces the one from try. Python 3.14 warns about it because it also swallows exceptions.
+  - id: python-sort-reverse
+    type: line
+    level: 1
+    prompt: Sort users oldest first
+    code: |
+      def oldest_first(users):
+          active = [u for u in users if u.active]
+          active.sort(key=lambda u: u.age)
+          return active
+    bug_line: 3
+    fix: "active.sort(key=lambda u: u.age, reverse=True)"
+    why: sort is ascending by default, so this puts the youngest first.
+  - id: python-lstrip-prefix
+    type: line
+    level: 3
+    prompt: Remove the "report_" prefix and print total.csv
+    code: |
+      files = ["report_total.csv", "report_sales.csv"]
+      for name in files:
+          clean = name.lstrip("report_")
+          print(clean)  # total.csv, then sales.csv
+    bug_line: 3
+    fix: clean = name.removeprefix("report_")
+    why: lstrip removes any of the given characters, not the prefix. It also eats the t, o, t of total and prints al.csv.
+  - id: python-bool-string
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      print(bool("False"))
+    options:
+    - "True"
+    - "False"
+    - It raises ValueError
+    - None
+    answers:
+    - A
+    why: Every non-empty string is truthy, including "False". Compare the text instead.
+  - id: python-unique-order
+    type: line
+    level: 2
+    prompt: Remove duplicates and keep the original order
+    code: |
+      def unique(items):
+          return list(set(items))
+
+      tags = ["b", "a", "b", "c"]
+      print(unique(tags))  # ['b', 'a', 'c']
+    bug_line: 2
+    fix: return list(dict.fromkeys(items))
+    why: A set has no order. A dict keeps insertion order, so dict.fromkeys removes duplicates in place.
+  - id: python-is-vs-equals
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      a = [1, 2]
+      b = [1, 2]
+      print(a == b, a is b)
+    options:
+    - True False
+    - True True
+    - False False
+    - False True
+    answers:
+    - A
+    why: == compares values. is checks if both names point at the same object, and these are two lists.
+  - id: python-dict-delete-while-looping
+    type: line
+    level: 2
+    prompt: Drop every expired session
+    code: |
+      def drop_expired(sessions):
+          for key in sessions:
+              if sessions[key].expired:
+                  del sessions[key]
+          return sessions
+    bug_line: 2
+    fix: 'for key in list(sessions):'
+    why: Deleting from a dict while looping over it raises RuntimeError, dictionary changed size during iteration. Loop over a copy of the keys.
+  - id: python-bare-except
+    type: line
+    level: 2
+    prompt: Retry the request, but let Ctrl+C stop the script
+    code: |
+      def fetch_with_retry(url):
+          while True:
+              try:
+                  return fetch(url)
+              except:
+                  time.sleep(1)
+    bug_line: 5
+    fix: 'except Exception:'
+    why: A bare except also catches KeyboardInterrupt, so Ctrl+C is swallowed and the loop keeps going. Catch Exception, or better the exact error you expect.
+  - id: python-round-half-even
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      print(round(2.5), round(3.5))
+    options:
+    - 2 4
+    - 3 4
+    - 2 3
+    - 3 3
+    answers:
+    - A
+    why: Python 3 rounds halves to the nearest even number. For money, use Decimal with ROUND_HALF_UP.
+  - id: python-one-item-tuple
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      t = (5)
+      print(type(t).__name__)
+    options:
+    - int
+    - tuple
+    - list
+    - It raises an error
+    answers:
+    - A
+    why: The comma makes a tuple, not the parentheses. Write (5,) for a tuple with one item.
+  - id: python-dict-get
+    type: line
+    level: 1
+    prompt: Use the user's theme, or "light" when it isn't set
+    code: |
+      def theme(settings):
+          value = settings["theme"]
+          if value is None:
+              return "light"
+          return value
+    bug_line: 2
+    fix: value = settings.get("theme")
+    why: settings["theme"] raises KeyError when the key is missing. get returns None instead, or pass the default directly with settings.get("theme", "light").
+  - id: python-gil-threads
+    type: choice
+    level: 3
+    prompt: A CPU-heavy function runs in 4 threads, but it is no faster than in 1. Why?
+    options:
+    - The GIL lets only one thread run Python code at a time
+    - Threads only work inside async functions
+    - The threads must be joined before they start
+    - Python threads always run one after another in order
+    answers:
+    - A
+    why: In the standard build, threads help when waiting on I/O, not with CPU work. Use multiprocessing or ProcessPoolExecutor for that.
+  - id: python-shallow-copy
+    type: line
+    level: 2
+    prompt: Try a move on a copy of the board and leave the real board alone
+    code: |
+      import copy
+
+      def try_move(board, row, col):
+          trial = board.copy()
+          trial[row][col] = "X"
+          return trial
+    bug_line: 4
+    fix: trial = copy.deepcopy(board)
+    why: copy() is shallow. The outer list is new, but the rows inside are shared, so the move changes the real board too.
+  - id: python-empty-list-check
+    type: choice
+    level: 1
+    prompt: Select every check that is True when items is an empty list.
+    options:
+    - not items
+    - len(items) == 0
+    - items == []
+    - items is None
+    answers:
+    - A
+    - B
+    - C
+    why: An empty list is falsy, so "if not items" is the usual way. An empty list is not None.
+  SQL:
+  - id: sql-line-1
+    type: line
+    level: 1
+    prompt: Find users who have no email
+    code: |
+      SELECT id, name
+      FROM users
+      WHERE email = NULL
+      ORDER BY name;
+    bug_line: 3
+    fix: WHERE email IS NULL
+    why: Nothing equals NULL, not even NULL. The comparison is unknown, so no rows come back. Use IS NULL.
+  - id: sql-line-2
+    type: line
+    level: 1
+    prompt: Show the 3 newest orders
+    code: |
+      SELECT id, total
+      FROM orders
+      ORDER BY created_at
+      LIMIT 3;
+    bug_line: 3
+    fix: ORDER BY created_at DESC
+    why: ORDER BY is ascending by default, so this returns the 3 oldest orders.
+  - id: sql-line-3
+    type: line
+    level: 2
+    prompt: Count paid orders per customer, including customers with none
+    code: |
+      SELECT c.name, COUNT(o.id)
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_id = c.id
+      WHERE o.status = 'paid'
+      GROUP BY c.name;
+    bug_line: 4
+    fix: LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+    why: Customers with no orders have o.status NULL, and the WHERE throws them out. Put the condition in the ON clause instead.
+  - id: sql-function-index
+    type: choice
+    level: 3
+    prompt: There is an index on email, but this query does a full table scan. Why?
+    code: |
+      SELECT * FROM users
+      WHERE LOWER(email) = 'ada@example.com';
+    options:
+    - Wrapping the column in LOWER() stops the index being used
+    - The index is on the wrong table
+    - Indexes are ignored with WHERE
+    - The string needs double quotes
+    answers:
+    - A
+    why: The index stores email, not LOWER(email). Create an expression index on LOWER(email), or store emails lowercased.
+  - id: sql-offset
+    type: choice
+    level: 3
+    prompt: Page 5,000 of the feed takes 4 seconds. What is the usual fix?
+    code: |
+      SELECT * FROM posts
+      ORDER BY id DESC
+      LIMIT 20 OFFSET 100000;
+    options:
+    - 'Keyset pagination: WHERE id < :last_id ORDER BY id DESC LIMIT 20'
+    - A bigger OFFSET
+    - SELECT * instead of columns
+    - Remove ORDER BY
+    answers:
+    - A
+    why: OFFSET still reads and throws away every skipped row. Seeking from the last seen id uses the index and stays fast.
+  - id: sql-not-in-null
+    type: line
+    level: 3
+    prompt: List users who are not banned. bans.user_id can be NULL.
+    code: |
+      SELECT id, name
+      FROM users
+      WHERE id NOT IN (SELECT user_id FROM bans)
+      ORDER BY name;
+    bug_line: 3
+    fix: WHERE NOT EXISTS (SELECT 1 FROM bans WHERE bans.user_id = users.id)
+    why: One NULL in the subquery makes NOT IN unknown for every row, so you get no users at all.
+  - id: sql-where-vs-having
+    type: line
+    level: 2
+    prompt: Customers whose average order is over 50
+    code: |
+      SELECT customer_id, AVG(total)
+      FROM orders
+      WHERE AVG(total) > 50
+      GROUP BY customer_id;
+    bug_line: 3
+    fix: HAVING AVG(total) > 50, after GROUP BY
+    why: WHERE filters rows before they are grouped, so it can't use aggregates. HAVING filters groups.
+  - id: sql-left-join
+    type: choice
+    level: 1
+    prompt: Which join keeps every row from the left table, even without a match?
+    options:
+    - LEFT JOIN
+    - INNER JOIN
+    - CROSS JOIN
+    - RIGHT JOIN
+    answers:
+    - A
+    why: LEFT JOIN fills in NULL for the right side when nothing matches.
+  - id: sql-count-distinct
+    type: line
+    level: 2
+    prompt: How many customers paid for an order this year?
+    code: |
+      SELECT COUNT(customer_id) AS customers
+      FROM orders
+      WHERE status = 'paid'
+        AND created_at >= '2026-01-01';
+    bug_line: 1
+    fix: SELECT COUNT(DISTINCT customer_id) AS customers
+    why: This counts orders. A customer with 5 orders is counted 5 times.
+  - id: sql-count-column
+    type: choice
+    level: 2
+    prompt: What does COUNT(email) count?
+    options:
+    - Rows where email is not NULL
+    - Every row
+    - Distinct emails
+    - Rows where email is NULL
+    answers:
+    - A
+    why: COUNT(column) skips NULLs. COUNT(*) counts every row.
+  - id: sql-rollback
+    type: line
+    level: 1
+    prompt: Move 100 from account 1 to account 2
+    code: |
+      BEGIN;
+      UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+      UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+      ROLLBACK;
+    bug_line: 4
+    fix: COMMIT;
+    why: ROLLBACK throws both updates away. COMMIT saves them together.
+  - id: sql-lost-update
+    type: choice
+    level: 3
+    prompt: Two requests read a balance, then both write back balance - 10. What stops one update from being lost?
+    options:
+    - SELECT ... FOR UPDATE inside a transaction
+    - An index on the balance column
+    - READ UNCOMMITTED isolation
+    - A bigger connection pool
+    answers:
+    - A
+    why: FOR UPDATE locks the row, so the second request waits and then reads the new balance. UPDATE ... SET balance = balance - 10 also works.
+  - id: sql-like-prefix
+    type: line
+    level: 1
+    prompt: Find names that start with Al
+    code: |
+      SELECT id, name
+      FROM users
+      WHERE name LIKE '%Al'
+      ORDER BY name
+      LIMIT 20;
+    bug_line: 3
+    fix: WHERE name LIKE 'Al%'
+    why: "% at the front matches names that end in Al. Put it after the prefix."
+  - id: sql-primary-key
+    type: choice
+    level: 2
+    prompt: Select every true statement about a primary key.
+    options:
+    - Its values must be unique
+    - It can be NULL
+    - A table can have only one
+    - It must be an integer
+    answers:
+    - A
+    - C
+    why: A primary key is unique and never NULL. It can span several columns and can be text or a UUID.
+  - id: sql-early-semicolon
+    type: line
+    level: 1
+    prompt: Delete the test user
+    code: |
+      -- remove the account made by the e2e tests
+      DELETE FROM users;
+      WHERE email = 'test@example.com'
+        AND created_by = 'e2e';
+    bug_line: 2
+    fix: DELETE FROM users, with the only semicolon at the very end
+    why: The semicolon ends the statement, so the first line deletes every user and the second line is a syntax error.
+  - id: sql-order-by-random
+    type: choice
+    level: 2
+    prompt: Why is ORDER BY RANDOM() LIMIT 1 slow on a big table?
+    options:
+    - It computes a random value for every row and sorts them all
+    - RANDOM() locks the table
+    - LIMIT runs before ORDER BY
+    - It disables the primary key
+    answers:
+    - A
+    why: The database must look at every row to sort them. Pick a random id or use TABLESAMPLE instead.
+  - id: sql-top-per-group
+    type: line
+    level: 3
+    prompt: The top earner in each department
+    code: |
+      SELECT department, name, MAX(salary)
+      FROM employees
+      WHERE active
+      GROUP BY department
+      ORDER BY department;
+    bug_line: 1
+    fix: Use ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) and keep row 1
+    why: name is not grouped. Postgres rejects the query, and MySQL may return any name from the group, not the top earner's.
+  - id: sql-distinct
+    type: choice
+    level: 1
+    prompt: Which keyword removes duplicate rows from a result?
+    options:
+    - DISTINCT
+    - UNIQUE
+    - GROUP
+    - LIMIT
+    answers:
+    - A
+    why: SELECT DISTINCT keeps one copy of each row. UNIQUE is a constraint on a column.
+  - id: sql-sum-null
+    type: line
+    level: 2
+    prompt: Today's revenue, or 0 when there are no orders yet
+    code: |
+      SELECT SUM(total) AS revenue
+      FROM orders
+      WHERE status = 'paid'
+        AND created_at >= CURRENT_DATE;
+    bug_line: 1
+    fix: SELECT COALESCE(SUM(total), 0) AS revenue
+    why: SUM over zero rows returns NULL, not 0.
+  - id: sql-group-by-missing-column
+    type: line
+    level: 2
+    prompt: Total sales per country
+    code: |
+      SELECT country, city, SUM(total)
+      FROM orders
+      GROUP BY country
+      ORDER BY country;
+    bug_line: 1
+    fix: SELECT country, SUM(total)
+    why: city is neither grouped nor summed. Postgres rejects the query, and older MySQL picks a random city for each country.
+  - id: sql-between-timestamps
+    type: line
+    level: 3
+    prompt: All orders placed on 1 March. created_at is a timestamp.
+    code: |
+      SELECT id, total
+      FROM orders
+      WHERE created_at BETWEEN '2026-03-01' AND '2026-03-01'
+      ORDER BY created_at;
+    bug_line: 3
+    fix: WHERE created_at >= '2026-03-01' AND created_at < '2026-03-02'
+    why: The date means midnight, so this only matches orders placed at exactly 00:00:00. A range that includes the start and excludes the next day catches the whole day.
+  - id: sql-composite-index
+    type: choice
+    level: 3
+    prompt: There is an index on (last_name, first_name). Which query can use it best?
+    options:
+    - WHERE last_name = 'Lee'
+    - WHERE first_name = 'Ann'
+    - WHERE lower(last_name) = 'lee'
+    - WHERE first_name = 'Ann' OR last_name = 'Lee'
+    answers:
+    - A
+    why: A composite index is sorted like a phone book, by the first column and then the second. It can jump straight to a last name, but not to a first name alone.
+  - id: sql-transaction-crash
+    type: choice
+    level: 1
+    prompt: The server crashes halfway through a transaction. What happens to its changes?
+    options:
+    - None of them are saved
+    - The ones before the crash are saved
+    - All of them are saved
+    - They are saved the next time the server starts
+    answers:
+    - A
+    why: A transaction is all or nothing. Changes only count once COMMIT finishes.
+  - id: sql-bound-parameters
+    type: choice
+    level: 1
+    prompt: A search box value goes into a query. What stops SQL injection?
+    options:
+    - Pass the value as a bound parameter
+    - Remove single quotes from the value
+    - Limit the value to 50 characters
+    - Hide database errors from users
+    answers:
+    - A
+    why: With a parameter, the database treats the value as data and never as SQL. Escaping by hand always misses a case.
+  - id: sql-text-sort
+    type: choice
+    level: 2
+    prompt: version is a text column holding 1, 2 and 10. What does ORDER BY version give?
+    code: |
+      SELECT version FROM releases ORDER BY version;
+    options:
+    - 1, 10, 2
+    - 1, 2, 10
+    - 10, 2, 1
+    - It raises an error
+    answers:
+    - A
+    why: Text sorts character by character, so "10" comes before "2". Store numbers in a number column, or cast them when sorting.
+  - id: sql-count-star-left-join
+    type: line
+    level: 3
+    prompt: Count each customer's orders, showing 0 for customers with none
+    code: |
+      SELECT c.name, COUNT(*) AS orders
+      FROM customers c
+      LEFT JOIN orders o ON o.customer_id = c.id
+      GROUP BY c.id, c.name;
+    bug_line: 1
+    fix: SELECT c.name, COUNT(o.id) AS orders
+    why: A customer with no orders still gets one joined row, so COUNT(*) shows 1. COUNT(o.id) skips the NULL and shows 0.
+  - id: sql-running-total
+    type: choice
+    level: 3
+    prompt: Show every order next to the customer's running total so far
+    options:
+    - SUM(total) OVER (PARTITION BY customer_id ORDER BY created_at)
+    - SUM(total) with GROUP BY customer_id
+    - A HAVING clause with SUM(total)
+    - SELECT DISTINCT customer_id, total
+    answers:
+    - A
+    why: A window function adds a value to each row without collapsing rows the way GROUP BY does.
+  Ruby:
+  - id: ruby-line-1
+    type: line
+    level: 1
+    prompt: Greet each person by name
+    code: |
+      names = ["Ada", "Linus", "Grace"]
+      names.each do |name|
+        puts "Hello, #{nam}!"
+      end
+    bug_line: 3
+    fix: 'puts "Hello, #{name}!"'
+    why: 'Read the NameError message first. It names the missing variable, here nam instead of name.'
+  - id: ruby-line-2
+    type: line
+    level: 2
+    prompt: Average rating, as a decimal
+    code: |
+      def average_rating(ratings)
+        ratings.sum / ratings.size
+      end
+
+      average_rating([4, 5])  # expect 4.5
+    bug_line: 2
+    fix: ratings.sum.fdiv(ratings.size)
+    why: 'Use fdiv or to_f when you want a decimal. Integer divided by integer drops the remainder, so 9 / 2 is 4.'
+  - id: ruby-each-vs-map
+    type: line
+    level: 1
+    prompt: Capitalize every name
+    code: |
+      names = ["ada", "linus"]
+      names.each { |n| n.capitalize }
+      names.sort!
+      p names  # expect ["Ada", "Linus"]
+    bug_line: 2
+    fix: names = names.map(&:capitalize)
+    why: 'Use map when you want the results. each returns the original array, and capitalize returns a new string without changing the old one.'
+  - id: ruby-frozen-literal
+    type: choice
+    level: 2
+    prompt: What happens when this runs?
+    code: |
+      # frozen_string_literal: true
+      name = "ada"
+      name << "!"
+    options:
+    - 'FrozenError: can''t modify frozen String'
+    - name becomes "ada!"
+    - It returns nil
+    - NoMethodError
+    answers:
+    - A
+    why: 'With frozen_string_literal on, build a string you can change with +"ada" or dup, or use += for a new string. << changes the string in place, so a frozen literal raises.'
+  - id: ruby-hash-default
+    type: choice
+    level: 3
+    prompt: What does the last line print?
+    code: |
+      h = Hash.new([])
+      h[:a] << 1
+      h[:b] << 2
+      p h[:c]
+    options:
+    - '[1, 2]'
+    - '[]'
+    - nil
+    - KeyError
+    answers:
+    - A
+    why: 'Use Hash.new { |hash, k| hash[k] = [] } for a fresh default per key. Hash.new([]) shares one array for every missing key, and << changes it while h itself stays {}.'
+  - id: ruby-integer-percent
+    type: line
+    level: 2
+    prompt: Take 15% off a price of 50
+    code: |
+      def discount(price, percent)
+        return price if percent.zero?
+        price - price * percent / 100
+      end
+
+      discount(50, 15)  # expect 42.5
+    bug_line: 3
+    fix: price - price * percent / 100.0
+    why: 'Divide by 100.0, or use BigDecimal for money. 50 * 15 / 100 is integer division, so the discount is 7 and you get 43.'
+  - id: ruby-wrong
+    type: choice
+    level: 1
+    prompt: Select every statement that is WRONG.
+    options:
+    - Only nil and false are falsy
+    - 0 and "" are falsy
+    - Two :name symbols are the same object
+    - puts returns the string it printed
+    answers:
+    - B
+    - D
+    why: 'Only nil and false are falsy, so 0 and "" pass an if. puts returns nil, which is why a method that ends in puts returns nil.'
+  - id: ruby-each-slice
+    type: choice
+    level: 1
+    prompt: What does this return?
+    code: |
+      [1, 2, 3].each_slice(2).to_a
+    options:
+    - '[[1, 2], [3]]'
+    - '[[1, 2], [3, nil]]'
+    - '[[1], [2], [3]]'
+    - '[1, 2]'
+    answers:
+    - A
+    why: 'each_slice(n) keeps a short last group instead of padding it. In Rails, in_groups_of(n) pads with nil when you need rows of equal length.'
+  - id: ruby-safe-navigation
+    type: line
+    level: 1
+    prompt: Return the user's city, or nil if there is no address
+    code: |
+      def city(user)
+        user.address.city
+      end
+
+      city(User.new(address: nil))
+    bug_line: 2
+    fix: user.address&.city
+    why: 'Use &. when a value can be nil. address is nil here, and nil has no city method, so the plain call raises NoMethodError.'
+  - id: ruby-block-shadow
+    type: choice
+    level: 2
+    prompt: What does p x print?
+    code: |
+      x = 5
+      [1, 2].each { |x| x * 2 }
+      p x
+    options:
+    - '5'
+    - '4'
+    - '2'
+    - nil
+    answers:
+    - A
+    why: 'A block parameter with the same name hides the outer variable without changing it. Pick a different name so readers are not fooled.'
+  - id: ruby-or-equals-false
+    type: choice
+    level: 2
+    prompt: A setting is stored as false. What does p enabled print?
+    code: |
+      enabled = false
+      enabled ||= true
+      p enabled
+    options:
+    - 'true'
+    - 'false'
+    - nil
+    - It raises
+    answers:
+    - A
+    why: 'Do not use ||= for booleans, because it also assigns when the value is false. Write enabled = true if enabled.nil? instead.'
+  - id: ruby-rescue-exception
+    type: line
+    level: 3
+    prompt: Log errors from the sync job
+    code: |
+      begin
+        sync_orders
+      rescue Exception => e
+        logger.error(e.message)
+      end
+    bug_line: 3
+    fix: rescue StandardError => e
+    why: 'Rescue StandardError, never Exception. Exception also catches Interrupt and SignalException, so Ctrl+C and deploy signals cannot stop the process.'
+  - id: ruby-string-times
+    type: choice
+    level: 1
+    prompt: What does this return?
+    code: |
+      "5" * 3
+    options:
+    - '"555"'
+    - '15'
+    - TypeError
+    - '"5 5 5"'
+    answers:
+    - A
+    why: 'String#* repeats a string. Ruby never converts types for you, so "5" + 5 raises TypeError. Call to_i or to_s first.'
+  - id: ruby-keyword-args
+    type: choice
+    level: 2
+    prompt: What happens?
+    code: |
+      def greet(name:, greeting: "Hi")
+        "#{greeting} #{name}"
+      end
+
+      greet("Ada")
+    options:
+    - 'ArgumentError: wrong number of arguments (given 1, expected 0; required keyword: name)'
+    - It returns "Hi Ada"
+    - It returns nil
+    - NameError
+    answers:
+    - A
+    why: 'Pass keyword arguments by name, as greet(name: "Ada"). A positional argument never fills a required keyword, so Ruby raises ArgumentError.'
+  - id: ruby-inject-start
+    type: line
+    level: 1
+    prompt: Add up the price of every item
+    code: |
+      class Cart
+        def total
+          items.inject { |sum, i| sum + i.price }
+        end
+      end
+    bug_line: 3
+    fix: items.sum(&:price)
+    why: 'Use sum(&:price) for totals. Without a start value inject uses the first Item as the sum, and sum also returns 0 for an empty list.'
+  - id: ruby-map-to-s
+    type: choice
+    level: 1
+    prompt: What does this return?
+    code: |
+      [1, 2, 3].map(&:to_s)
+    options:
+    - "[\"1\", \"2\", \"3\"]"
+    - "\"123\""
+    - "[1, 2, 3]"
+    - nil
+    answers:
+    - A
+    why: '&:name is shorthand for a block that calls that method, so map(&:to_s) is map { |n| n.to_s }. map always returns a new array.'
+  - id: ruby-symbol-vs-string
+    type: line
+    level: 2
+    prompt: user.role is read from the database as "admin". Return true for admins.
+    code: |
+      class User < ApplicationRecord
+        def admin?
+          role == :admin
+        end
+      end
+    bug_line: 3
+    fix: role == "admin"
+    why: 'Database values come back as strings, and "admin" == :admin is false. Compare with a string, or use a Rails enum to get admin? for free.'
+  - id: ruby-shared-string
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      a = "hi"
+      b = a
+      b << "!"
+      puts a
+    options:
+    - hi!
+    - hi
+    - It raises FrozenError
+    - nothing
+    answers:
+    - A
+    why: 'Assignment copies the reference, not the string. << changes the shared object in place, so use += or dup when you need a separate copy.'
+  - id: ruby-json-string-keys
+    type: line
+    level: 2
+    prompt: Print the name from the JSON
+    code: |
+      require "json"
+
+      params = JSON.parse('{"name": "Ada"}')
+      puts params[:name]
+    bug_line: 4
+    fix: puts params["name"]
+    why: 'JSON.parse returns string keys. Read params["name"], or pass symbolize_names: true if you want symbols.'
+  - id: ruby-non-mutating
+    type: choice
+    level: 2
+    prompt: Select every call that returns a new array and leaves arr unchanged.
+    options:
+    - arr.sort
+    - arr.sort!
+    - arr.map { |n| n * 2 }
+    - arr.concat([4])
+    answers:
+    - A
+    - C
+    why: 'Methods ending in ! usually change the receiver, and so does concat. sort and map return new arrays and leave arr alone.'
+  - id: ruby-array-new-shared
+    type: line
+    level: 2
+    prompt: Build a 3 row grid where each row is its own array
+    code: |
+      grid = Array.new(3, [])
+      grid[0] << :x
+      grid[2] << :o
+      p grid  # [[:x], [], [:o]]
+    bug_line: 1
+    fix: grid = Array.new(3) { [] }
+    why: 'Use the block form Array.new(3) { [] } for nested arrays. The second argument is one shared object, so every row ends up with :x and :o.'
+  - id: ruby-return-in-block
+    type: choice
+    level: 3
+    prompt: What does p check print?
+    code: |
+      def check
+        [1, 2, 3].each { |n| return n if n > 1 }
+        0
+      end
+      p check
+    options:
+    - "2"
+    - "0"
+    - "[1, 2, 3]"
+    - It raises LocalJumpError
+    answers:
+    - A
+    why: 'return inside a block exits the whole method, not just the block. Use next to skip an item, or find to get the first match.'
+  - id: ruby-single-quotes
+    type: line
+    level: 1
+    prompt: Greet the user by name
+    code: |
+      def greet(name)
+        return "Hi!" if name.nil?
+        'Hello, #{name}!'
+      end
+    bug_line: 3
+    fix: "\"Hello, #{name}!\""
+    why: 'Use double quotes when you interpolate. Single quoted strings keep #{name} as literal text.'
+  - id: ruby-float-equality
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      p 0.1 + 0.2 == 0.3
+    options:
+    - "false"
+    - "true"
+    - It raises an error
+    - nil
+    answers:
+    - A
+    why: 'Never compare floats with == and never keep money in a Float. 0.1 + 0.2 is 0.30000000000000004. Use BigDecimal, integer cents, or compare within a tolerance.'
+  - id: ruby-rescue-order
+    type: line
+    level: 3
+    prompt: PaymentDeclined is a StandardError. Tell the user when their card is declined.
+    code: |
+      begin
+        charge!(order)
+      rescue StandardError => e
+        log(e)
+      rescue PaymentDeclined => e
+        notify(order.user, e)
+      end
+    bug_line: 3
+    fix: Rescue PaymentDeclined first, then StandardError
+    why: 'Rescue the most specific error first. Clauses are tried top to bottom, and StandardError also matches PaymentDeclined, so the user is never told.'
+  - id: ruby-dig-nested
+    type: line
+    level: 1
+    prompt: 'Read the city from nested params, or nil if any part is missing'
+    code: |
+      def city(params)
+        return nil if params.nil?
+        params[:user][:address][:city]
+      end
+
+      city({ user: { name: "Ada" } })
+    bug_line: 3
+    fix: 'params.dig(:user, :address, :city)'
+    why: 'Use dig for nested hashes that may be missing a level. params[:user][:address] is nil here, and nil[:city] raises NoMethodError.'
+  - id: ruby-env-fetch
+    type: choice
+    level: 2
+    prompt: 'API_KEY is not set. What does this line do at boot?'
+    code: |
+      API_KEY = ENV.fetch("API_KEY")
+    options:
+    - 'Raises KeyError: key not found: "API_KEY"'
+    - 'Sets API_KEY to nil'
+    - 'Sets API_KEY to ""'
+    - 'Logs a warning and carries on'
+    answers:
+    - A
+    why: 'Use ENV.fetch for required settings so a missing one fails at boot, not on the first request. ENV["API_KEY"] would quietly return nil.'
+  - id: ruby-strict-number-parse
+    type: choice
+    level: 2
+    prompt: 'A form sends quantity as "abc". Select every call that raises ArgumentError.'
+    options:
+    - 'Integer("abc")'
+    - '"abc".to_i'
+    - 'Float("abc")'
+    - '"abc".to_f'
+    answers:
+    - A
+    - C
+    why: 'Use Integer() and Float() to validate input. to_i and to_f never fail: "abc".to_i is 0 and "12abc".to_i is 12, so bad input slips through.'
+  - id: ruby-uniq-bang-nil
+    type: line
+    level: 2
+    prompt: 'Return the tags without duplicates, sorted'
+    code: |
+      def clean_tags(tags)
+        return [] if tags.empty?
+        cleaned = tags.uniq!
+        cleaned.sort
+      end
+
+      clean_tags(["ruby", "rails"])
+    bug_line: 3
+    fix: 'cleaned = tags.uniq'
+    why: 'Do not use the return value of a bang method. uniq! returns nil when nothing changed, so this crashes whenever there are no duplicates. Use uniq.'
+  - id: ruby-inject-hash
+    type: choice
+    level: 2
+    prompt: 'What happens when products has two items?'
+    code: |
+      def index_by_id(products)
+        products.inject({}) do |by_id, product|
+          by_id[product.id] = product
+        end
+      end
+    options:
+    - 'It raises on the second product'
+    - 'It returns { 1 => p1, 2 => p2 }'
+    - 'It returns the last product'
+    - 'It returns {}'
+    answers:
+    - A
+    why: 'Use each_with_object({}), or index_by in Rails, to build a hash. inject passes the block''s return value on as the accumulator, and an assignment returns the product, so the second step calls []= on a product instead of the hash.'
+  - id: ruby-hash-key-eql
+    type: choice
+    level: 3
+    prompt: 'What does this print?'
+    code: |
+      prices = { 1 => "basic", 2 => "pro" }
+      plan = 2.0
+      p prices[plan]
+    options:
+    - 'nil'
+    - '"pro"'
+    - 'KeyError'
+    - 'TypeError'
+    answers:
+    - A
+    why: 'Hash keys match with eql?, not ==. 2 == 2.0 is true, but 2.eql?(2.0) is false. Convert to the key''s type first, for example plan.to_i.'
+  - id: ruby-mutated-constant
+    type: line
+    level: 2
+    prompt: 'Build options for one request without changing the defaults'
+    code: |
+      DEFAULTS = { retries: 3, timeout: 5 }
+
+      def options_for(slow)
+        opts = DEFAULTS
+        opts[:timeout] = 30 if slow
+        opts
+      end
+    bug_line: 4
+    fix: 'opts = DEFAULTS.dup'
+    why: 'Freeze constants and copy before changing them. opts is the same hash as DEFAULTS, so one slow request raises the timeout for every request after it.'
+  - id: ruby-dup-shallow
+    type: choice
+    level: 3
+    prompt: 'What does the last line print?'
+    code: |
+      base = { name: "base", tags: ["a"] }
+      copy = base.dup
+      copy[:tags] << "b"
+      p base[:tags]
+    options:
+    - '["a", "b"]'
+    - '["a"]'
+    - 'FrozenError'
+    - 'nil'
+    answers:
+    - A
+    why: 'dup and clone are shallow. The copy gets its own hash but shares the tags array. Copy nested values too, or use deep_dup in Rails.'
+  - id: ruby-case-on-class
+    type: choice
+    level: 2
+    prompt: 'What does p kind(5) print?'
+    code: |
+      def kind(value)
+        case value.class
+        when Integer then "number"
+        when String then "text"
+        else "other"
+        end
+      end
+    options:
+    - '"other"'
+    - '"number"'
+    - '"text"'
+    - 'NoMethodError'
+    answers:
+    - A
+    why: 'Pass the value itself to case, not its class. when uses ===, and Integer === 5 is true but Integer === Integer is false.'
+  - id: ruby-email-case
+    type: line
+    level: 1
+    prompt: 'Find the account for a typed email, ignoring case and spaces'
+    code: |
+      def find_account(accounts, email)
+        typed = email.strip
+        accounts.find { |a| a.email == typed }
+      end
+
+      find_account(accounts, " Ada@Example.com ")
+    bug_line: 3
+    fix: 'accounts.find { |a| a.email.casecmp?(typed) }'
+    why: 'Compare emails with casecmp? or downcase both sides. == is case sensitive, so Ada@Example.com never matches ada@example.com. Store emails downcased too.'
+  - id: ruby-and-precedence
+    type: choice
+    level: 3
+    prompt: 'What does p ok print?'
+    code: |
+      valid = true
+      saved = false
+      ok = valid and saved
+      p ok
+    options:
+    - 'true'
+    - 'false'
+    - 'nil'
+    - 'SyntaxError'
+    answers:
+    - A
+    why: 'Use && and || in expressions. and and or bind looser than =, so this runs (ok = valid) and saved.'
+  - id: ruby-self-setter
+    type: line
+    level: 2
+    prompt: 'Count how many times the button is pressed'
+    code: |
+      class Clicker
+        attr_accessor :count
+
+        def initialize
+          @count = 0
+        end
+
+        def press
+          count += 1
+        end
+      end
+    bug_line: 9
+    fix: 'self.count += 1'
+    why: 'Write self.count = to call a setter inside the class. count += 1 makes a new local variable that starts as nil, so Ruby raises NoMethodError for nil + 1.'
+  - id: ruby-map-hash
+    type: line
+    level: 2
+    prompt: 'Double every price, then read the apple price'
+    code: |
+      prices = { apple: 1, pear: 2 }
+      doubled = prices.map { |name, price| [name, price * 2] }
+      count = doubled.size
+      p doubled[:apple]  # expect 2
+    bug_line: 2
+    fix: 'doubled = prices.transform_values { |price| price * 2 }'
+    why: 'Use transform_values to change a hash''s values. map on a hash returns an array of pairs, and array[:apple] raises TypeError.'
+  - id: ruby-plus-nil
+    type: line
+    level: 1
+    prompt: 'Greet the user by nickname, or by name if there is none'
+    code: |
+      def greeting(user)
+        return "Hi there" if user.nil?
+        name = user.nickname
+        "Hi " + name
+      end
+    bug_line: 3
+    fix: 'name = user.nickname || user.name'
+    why: 'Give nil a fallback where it comes in, here with ||. Otherwise "Hi " + nil raises TypeError. Interpolation would call to_s and quietly print "Hi " instead.'
+  - id: ruby-partition
+    type: choice
+    level: 1
+    prompt: 'You want paid, unpaid = orders.???(&:paid?) in one call. Which method fits?'
+    options:
+    - 'partition'
+    - 'select'
+    - 'find'
+    - 'each_slice'
+    answers:
+    - A
+    why: 'partition returns two arrays: the items where the block is true, and the rest. group_by also works in one pass but returns a hash.'
+  - id: ruby-memoize-false
+    type: line
+    level: 3
+    prompt: 'Cache the slow admin check so it runs once per request'
+    code: |
+      class Permissions
+        def initialize(user)
+          @user = user
+        end
+
+        def admin?
+          @admin ||= RemoteAuth.admin?(@user)
+        end
+      end
+    bug_line: 7
+    fix: 'return @admin if defined?(@admin); @admin = RemoteAuth.admin?(@user)'
+    why: '||= cannot memoize false or nil. For non-admins @admin stays false, so every call hits RemoteAuth again. Check defined?(@admin) instead.'
+  - id: ruby-inclusive-range-page
+    type: line
+    level: 2
+    prompt: 'Return one page of items, per_page items long'
+    code: |
+      def page(items, number, per_page = 10)
+        offset = (number - 1) * per_page
+        items[offset..offset + per_page]
+      end
+
+      page((1..30).to_a, 1).size  # expect 10
+    bug_line: 3
+    fix: 'items[offset, per_page]'
+    why: 'Slice with items[start, length] or an exclusive range start...finish. .. includes the end, so this page has 11 items and repeats one on the next page.'
+  - id: ruby-sub-vs-gsub
+    type: line
+    level: 1
+    prompt: 'Turn a title into a URL slug'
+    code: |
+      def slugify(title)
+        return "" if title.nil?
+        title.strip.downcase.sub(" ", "-")
+      end
+
+      slugify("Hello Big World")  # expect "hello-big-world"
+    bug_line: 3
+    fix: 'title.strip.downcase.gsub(" ", "-")'
+    why: 'sub replaces only the first match and gsub replaces all of them. In Rails, parameterize builds safe slugs for you.'
+  - id: ruby-lambda-arity
+    type: choice
+    level: 2
+    prompt: 'Which call raises ArgumentError?'
+    code: |
+      add_l = ->(a, b) { a.to_i + b.to_i }
+      add_p = proc { |a, b| a.to_i + b.to_i }
+    options:
+    - 'add_l.call(1)'
+    - 'add_p.call(1)'
+    - 'add_l.call(1, 2)'
+    - 'add_p.call(1, 2, 3)'
+    answers:
+    - A
+    why: 'Lambdas check their argument count like methods do. Procs fill missing arguments with nil and drop extras, which can hide bugs. Prefer lambdas for callbacks.'
+  - id: ruby-eql-and-hash
+    type: choice
+    level: 3
+    prompt: 'What does the last line print?'
+    code: |
+      class Money
+        attr_reader :cents
+        def initialize(cents) = @cents = cents
+        def ==(other) = cents == other.cents
+      end
+
+      p [Money.new(5), Money.new(5)].uniq.size
+    options:
+    - '2'
+    - '1'
+    - '0'
+    - 'NoMethodError'
+    answers:
+    - A
+    why: 'uniq and hash keys use eql? and hash, not ==. Define all three on value objects, or build them with Struct or Data, which do it for you.'
+  - id: ruby-mixed-keys
+    type: choice
+    level: 2
+    prompt: 'What does p settings.size print?'
+    code: |
+      settings = { "theme" => "dark" }
+      settings = settings.merge(theme: "light")
+      p settings.size
+    options:
+    - '2'
+    - '1'
+    - 'nil'
+    - 'TypeError'
+    answers:
+    - A
+    why: 'A string key and a symbol key are different keys, so merge keeps both. Normalize first with transform_keys(&:to_sym), or symbolize_keys in Rails.'
+  - id: ruby-empty-array-truthy
+    type: line
+    level: 2
+    prompt: 'Warn when the team has no admins'
+    code: |
+      def check_admins(users)
+        admins = users.select(&:admin?)
+        return if admins
+        warn "No admins on this team"
+      end
+    bug_line: 3
+    fix: 'return if admins.any?'
+    why: 'An empty array is truthy, so if admins always passes. Say what you mean with any?, empty? or none?.'
+  - id: ruby-retry-limit
+    type: line
+    level: 3
+    prompt: 'Retry a flaky HTTP call, but give up after 3 tries'
+    code: |
+      attempts = 0
+      begin
+        attempts += 1
+        response = http.get("/status")
+      rescue Timeout::Error
+        retry
+      end
+    bug_line: 6
+    fix: 'attempts < 3 ? retry : raise'
+    why: 'Always cap retry. Without a limit a dead server keeps this loop spinning forever. Re-raise once you give up, and sleep a little between tries.'
+  - id: ruby-date-difference
+    type: choice
+    level: 2
+    prompt: 'What does p days print?'
+    code: |
+      require "date"
+
+      days = Date.new(2024, 3, 1) - Date.new(2024, 2, 1)
+      p days
+    options:
+    - '(29/1)'
+    - '29'
+    - '28'
+    - '"29 days"'
+    answers:
+    - A
+    why: 'Subtracting two Dates gives a Rational number of days. Call to_i before you show it or use it as a count.'
+  - id: ruby-kernel-array
+    type: choice
+    level: 3
+    prompt: 'What does Array({ id: 1 }) return?'
+    options:
+    - '[[:id, 1]]'
+    - '[{ id: 1 }]'
+    - '[]'
+    - '[1]'
+    answers:
+    - A
+    why: 'Kernel#Array calls to_a, which turns a hash into pairs. In Rails use Array.wrap when a value can be one hash, an array or nil.'
+  Rails:
+  - id: rails-line-1
+    type: line
+    level: 2
+    prompt: List 50 posts with their author
+    code: |
+      posts = Post.order(created_at: :desc).limit(50)
+      posts.each do |post|
+        puts "#{post.title} by #{post.author.name}"
+      end
+    bug_line: 1
+    fix: 'posts = Post.includes(:author).order(created_at: :desc).limit(50)'
+    why: 'Add includes(:author) when a loop reads an association. Without it one query loads the posts and each post.author runs another, 51 queries in total.'
+  - id: rails-line-2
+    type: line
+    level: 3
+    prompt: Load the user from the URL
+    code: |
+      def show
+        id = params[:id]
+        @user = User.where("id = #{id}").first
+      end
+    bug_line: 3
+    fix: '@user = User.find(params[:id])'
+    why: 'Never put params into a SQL string. Use find, a hash in where, or a ? placeholder so Rails binds the value. Otherwise 1 OR 1=1 reads other rows.'
+  - id: rails-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement that is WRONG.
+    options:
+    - find raises RecordNotFound when no row matches
+    - find_by raises when no row matches
+    - update_all skips validations and callbacks
+    - 'validates :email, uniqueness: true alone stops duplicates under load'
+    answers:
+    - B
+    - D
+    why: 'find_by returns nil, while find and find_by! raise. A uniqueness validation checks and then inserts, so it races under load. Only a unique index is safe.'
+  - id: rails-permit-bang
+    type: line
+    level: 2
+    prompt: Let users edit their own name and email
+    code: |
+      def update
+        @user = User.find(params[:id])
+        @user.update(params[:user].permit!)
+      end
+    bug_line: 3
+    fix: '@user.update(params.require(:user).permit(:name, :email))'
+    why: 'Never call permit!. List the fields users may change, or anyone can send admin=true.'
+  - id: rails-find-by-bang
+    type: line
+    level: 1
+    prompt: Show the user, or a 404 page if there is none
+    code: |
+      def show
+        @user = User.find_by(email: params[:email])
+        render :show
+      end
+    bug_line: 2
+    fix: '@user = User.find_by!(email: params[:email])'
+    why: 'Use find_by! when a missing record should be a 404. find_by returns nil and the view then fails with a 500.'
+  - id: rails-count-size-length
+    type: choice
+    level: 2
+    prompt: Which one loads every matching record into memory just to count them?
+    code: |
+      posts = Post.where(published: true)
+    options:
+    - posts.length
+    - posts.count
+    - posts.size
+    - posts.exists?
+    answers:
+    - A
+    why: 'Reach for size by default. It counts loaded records when they are there and runs COUNT otherwise. length always loads every record, and count always queries.'
+  - id: rails-callbacks-wrong
+    type: choice
+    level: 3
+    prompt: Select every statement that is WRONG.
+    options:
+    - after_commit runs only once the transaction has committed
+    - after_save runs outside the transaction
+    - A job enqueued in after_save can run before the row is visible
+    - update_column runs validations
+    answers:
+    - B
+    - D
+    why: 'after_save still runs inside the transaction, so a worker may not see the row yet. Put side effects in after_commit. update_column skips validations and callbacks.'
+  - id: rails-after-save-job
+    type: line
+    level: 3
+    prompt: Email a receipt once the order is saved
+    code: |
+      class Order < ApplicationRecord
+        after_save :send_receipt
+
+        def send_receipt
+          ReceiptJob.perform_later(id)
+        end
+      end
+    bug_line: 2
+    fix: after_create_commit :send_receipt
+    why: 'Enqueue jobs from after_commit callbacks. after_save fires before COMMIT, so a fast worker can miss the order or read old data.'
+  - id: rails-pluck
+    type: choice
+    level: 1
+    prompt: You need a list of every email. Which is fastest?
+    options:
+    - User.pluck(:email)
+    - User.all.map(&:email)
+    - User.all.collect { |u| u.email }
+    - User.select(:email).to_a
+    answers:
+    - A
+    why: 'Use pluck when you only need column values. It skips building a full model object for every row.'
+  - id: rails-delete-in-batches
+    type: line
+    level: 2
+    prompt: Delete millions of old sessions without running out of memory
+    code: |
+      class PurgeSessionsJob < ApplicationJob
+        def perform
+          old = Session.where("created_at < ?", 30.days.ago)
+          old.each(&:destroy)
+        end
+      end
+    bug_line: 4
+    fix: "old.in_batches(of: 10_000).delete_all"
+    why: 'Delete big sets with in_batches.delete_all. each(&:destroy) loads every row and runs one DELETE per row. delete_all skips callbacks, so be sure you do not need them.'
+  - id: rails-default-scope
+    type: choice
+    level: 3
+    prompt: What does Post.new.active return?
+    code: |
+      class Post < ApplicationRecord
+        default_scope { where(active: true) }
+      end
+    options:
+    - 'true'
+    - nil
+    - 'false'
+    - It raises
+    answers:
+    - A
+    why: 'Avoid default_scope. A where in it also sets that value on new records, and you end up calling unscoped everywhere. Use a named scope.'
+  - id: rails-concurrent-index
+    type: choice
+    level: 3
+    prompt: users has 50 million rows. How do you add an index without locking writes in Postgres?
+    code: |
+      class AddIndexToUsersEmail < ActiveRecord::Migration[7.1]
+        def change
+          add_index :users, :email
+        end
+      end
+    options:
+    - 'add_index ... algorithm: :concurrently, with disable_ddl_transaction!'
+    - A normal add_index at night
+    - add_index inside a transaction
+    - Drop the table first
+    answers:
+    - A
+    why: 'On big Postgres tables add indexes with algorithm: :concurrently and disable_ddl_transaction!. A plain CREATE INDEX blocks writes until it finishes.'
+  - id: rails-date-current
+    type: line
+    level: 2
+    prompt: List invoices due today in the app's time zone
+    code: |
+      class InvoicesController < ApplicationController
+        def due_today
+          @invoices = Invoice.where(due_on: Date.today)
+          render :index
+        end
+      end
+    bug_line: 3
+    fix: "@invoices = Invoice.where(due_on: Date.current)"
+    why: 'Use Date.current and Time.current, not Date.today and Time.now. The current versions use config.time_zone, the others use the server clock, usually UTC.'
+  - id: rails-raw-xss
+    type: line
+    level: 2
+    prompt: Show search results safely
+    code: |
+      <h1>Results</h1>
+      <p>You searched for <%= params[:q] %></p>
+      <p><%= raw @highlighted_snippet %></p>
+      <p><%= link_to "Back", root_path %></p>
+    bug_line: 3
+    fix: '<p><%= sanitize @highlighted_snippet, tags: %w[mark] %></p>'
+    why: 'Never call raw on anything a user typed. Use sanitize with a list of allowed tags. <%= %> already escapes values like params[:q].'
+  - id: rails-find-each
+    type: choice
+    level: 2
+    prompt: A rake task loops over 2 million users and runs out of memory. What is the fix?
+    code: |
+      User.all.each do |user|
+        user.recalculate_score!
+      end
+    options:
+    - User.find_each { |u| ... }
+    - User.all.each { |u| ... }
+    - User.limit(2_000_000).each
+    - Add more RAM
+    answers:
+    - A
+    why: 'Loop over big tables with find_each. It loads 1,000 records at a time in id order, while all.each loads all 2 million at once.'
+  - id: rails-jobs-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement about Active Job that is WRONG.
+    options:
+    - Jobs should be safe to run twice
+    - perform_later runs the job right away inside the request
+    - Job arguments must be serializable
+    - A retried job keeps the memory of the failed attempt
+    answers:
+    - B
+    - D
+    why: 'Make jobs idempotent and keep their state in the database. perform_later only enqueues, and a retry starts from scratch with the same arguments.'
+  - id: rails-dependent-destroy
+    type: choice
+    level: 1
+    prompt: Deleting a post should also run each comment's callbacks. Which option?
+    code: |
+      class Post < ApplicationRecord
+        has_many :comments, dependent: ???
+      end
+    options:
+    - 'dependent: :destroy'
+    - 'dependent: :delete_all'
+    - 'dependent: :nullify'
+    - No option, Rails does it
+    answers:
+    - A
+    why: 'Use dependent: :destroy when child callbacks must run. :delete_all is one fast SQL DELETE that skips them.'
+  - id: rails-update-return
+    type: line
+    level: 2
+    prompt: Publish the post and tell the user it worked
+    code: |
+      def publish
+        @post = Post.find(params[:id])
+        @post.update(published: true)
+        redirect_to @post, notice: "Published!"
+      end
+    bug_line: 3
+    fix: 'return render(:edit, status: :unprocessable_entity) unless @post.update(published: true)'
+    why: 'Check what update returns, or call update! to raise. update returns false when validations fail, and this code says Published anyway.'
+  - id: rails-redirect-continues
+    type: line
+    level: 2
+    prompt: Send guests to the login page
+    code: |
+      def show
+        redirect_to login_path unless current_user
+        @secret = current_user.secret
+      end
+    bug_line: 2
+    fix: return redirect_to login_path unless current_user
+    why: 'Write return redirect_to(...) when the action must stop. redirect_to does not end the method, so the next line still runs.'
+  - id: rails-where-relation
+    type: choice
+    level: 1
+    prompt: "What does User.where(name: \"Ada\") return?"
+    options:
+    - An ActiveRecord::Relation, possibly empty
+    - The first matching User, or nil
+    - It raises RecordNotFound when nothing matches
+    - A plain Array
+    answers:
+    - A
+    why: 'where returns a lazy Relation, never nil. Use find_by for one record, and exists? to check whether anything matches.'
+  - id: rails-skip-validations
+    type: choice
+    level: 2
+    prompt: Select every method that skips validations.
+    options:
+    - update_column
+    - update
+    - update_all
+    - save
+    answers:
+    - A
+    - C
+    why: 'update_column, update_columns and update_all write straight to the database without validations or callbacks. Use them only on purpose.'
+  - id: rails-unique-index
+    type: choice
+    level: 3
+    prompt: 'User has validates :email, uniqueness: true. What stops two signups at the same moment from creating the same email?'
+    options:
+    - A unique index on users.email
+    - Adding presence true
+    - A before_save callback that checks again
+    - A bigger connection pool
+    answers:
+    - A
+    why: 'Back every uniqueness validation with a unique index. Two requests can both pass the check before either one saves.'
+  - id: rails-migrate-command
+    type: choice
+    level: 1
+    prompt: Which command runs pending migrations?
+    options:
+    - bin/rails db:migrate
+    - bin/rails db:seed
+    - bin/rails db:schema:dump
+    - bin/rails db:rollback
+    answers:
+    - A
+    why: 'Run bin/rails db:migrate after pulling new migrations. It applies the ones that have not run yet and updates db/schema.rb.'
+  - id: rails-admin-permit
+    type: line
+    level: 2
+    prompt: Strong params for the signup form
+    code: |
+      class UsersController < ApplicationController
+        private
+
+        def user_params
+          params.require(:user).permit(:name, :email, :admin)
+        end
+      end
+    bug_line: 5
+    fix: params.require(:user).permit(:name, :email)
+    why: 'Never permit role or admin flags in a public form. Set them in a separate action that only admins can reach.'
+  - id: rails-transaction
+    type: choice
+    level: 2
+    prompt: Create an order and charge the card. If the charge fails, the order must not exist. What do you use?
+    options:
+    - Wrap both in ActiveRecord::Base.transaction and raise on failure
+    - Call order.save, then delete it if the charge fails
+    - Put the charge in an after_commit callback
+    - 'Use save(validate: false)'
+    answers:
+    - A
+    why: 'Wrap writes that must succeed together in a transaction and raise to roll back. Any exception that leaves the block undoes every write in it.'
+  - id: rails-time-zone-parse
+    type: line
+    level: 2
+    prompt: 'Save a meeting time typed in the user''s time zone'
+    code: |
+      def create
+        Time.use_zone(current_user.time_zone) do
+          starts_at = Time.parse(params[:starts_at])
+          @meeting = Meeting.create!(starts_at: starts_at)
+        end
+      end
+    bug_line: 3
+    fix: 'starts_at = Time.zone.parse(params[:starts_at])'
+    why: 'Parse user input with Time.zone.parse. Time.parse uses the server''s zone, usually UTC, and ignores Time.use_zone, so 9:00 in Tokyo is saved as 9:00 UTC.'
+  - id: rails-scope-vs-class-method
+    type: choice
+    level: 3
+    prompt: 'Post.by_author(nil).recent raises NoMethodError on nil. Why?'
+    code: |
+      class Post < ApplicationRecord
+        scope :recent, -> { order(created_at: :desc) }
+
+        def self.by_author(author)
+          where(author: author) if author
+        end
+      end
+    options:
+    - 'The class method returns nil when author is nil'
+    - 'recent is not defined for Post'
+    - 'where(author: nil) raises'
+    - 'Scopes cannot follow class methods'
+    answers:
+    - A
+    why: 'Write optional filters as scopes, or end class methods with else all. A scope whose body returns nil gives back all, so the chain keeps working.'
+  - id: rails-includes-string-where
+    type: choice
+    level: 3
+    prompt: 'This raises "no such column: comments.approved". Select every change that fixes it.'
+    code: |
+      Post.includes(:comments)
+          .where("comments.approved = ?", true)
+    options:
+    - 'Use where(comments: { approved: true })'
+    - 'Add .references(:comments)'
+    - 'Switch includes to preload'
+    - 'Switch includes to eager_load'
+    answers:
+    - A
+    - B
+    - D
+    why: 'includes runs a separate query unless Rails knows you filter on the association. A hash condition tells it, and references or eager_load force a JOIN. A raw SQL string does not.'
+  - id: rails-count-after-includes
+    type: line
+    level: 2
+    prompt: 'Show each post with its comment count, without an N+1'
+    code: |
+      <%# controller: @posts = Post.includes(:comments) %>
+      <% @posts.each do |post| %>
+        <h2><%= post.title %></h2>
+        <p><%= post.comments.count %> comments</p>
+      <% end %>
+    bug_line: 4
+    fix: '<p><%= post.comments.size %> comments</p>'
+    why: 'count always runs SELECT COUNT, even when includes already loaded the comments. size uses the loaded records. For long lists add a counter_cache.'
+  - id: rails-exists
+    type: choice
+    level: 1
+    prompt: 'Which check asks the database for one row and loads no records?'
+    options:
+    - 'User.where(email: email).exists?'
+    - 'User.where(email: email).present?'
+    - 'User.where(email: email).to_a.any?'
+    - 'User.where(email: email).length > 0'
+    answers:
+    - A
+    why: 'Use exists? to check for a match. present? and blank? load every matching record just to see if the list is empty.'
+  - id: rails-throw-abort
+    type: line
+    level: 2
+    prompt: 'Block deleting an invoice once it is paid'
+    code: |
+      class Invoice < ApplicationRecord
+        before_destroy :ensure_unpaid
+
+        private
+
+        def ensure_unpaid
+          return false if paid?
+        end
+      end
+    bug_line: 7
+    fix: 'throw(:abort) if paid?'
+    why: 'Halt a callback with throw(:abort). Since Rails 5 returning false does nothing, so the paid invoice is deleted. Add an error first so the user knows why.'
+  - id: rails-presence-on-boolean
+    type: line
+    level: 2
+    prompt: 'Make users answer the newsletter question with yes or no'
+    code: |
+      class User < ApplicationRecord
+        validates :email, presence: true
+        validates :newsletter, presence: true
+        validates :name, length: { maximum: 80 }
+      end
+    bug_line: 3
+    fix: 'validates :newsletter, inclusion: { in: [true, false] }'
+    why: 'Never use presence on a boolean. false.blank? is true, so everyone who answers no fails validation. Validate inclusion in [true, false] and set null: false on the column.'
+  - id: rails-validations-not-constraints
+    type: choice
+    level: 3
+    prompt: 'User has validates :email, presence: true. Select every call that can still store a NULL email.'
+    options:
+    - 'user.update_column(:email, nil)'
+    - 'User.insert_all([{ email: nil }])'
+    - 'user.update(email: nil)'
+    - 'user.email = nil; user.save(validate: false)'
+    answers:
+    - A
+    - B
+    - D
+    why: 'Validations only run on save, create and update. Bulk inserts, the update_column family and validate: false skip them, so add null: false in the migration too.'
+  - id: rails-permit-array
+    type: line
+    level: 2
+    prompt: 'Save a post together with its tags'
+    code: |
+      class PostsController < ApplicationController
+        private
+
+        def post_params
+          params.require(:post).permit(:title, :body, :tag_ids)
+        end
+      end
+    bug_line: 5
+    fix: 'params.require(:post).permit(:title, :body, tag_ids: [])'
+    why: 'Permit arrays as tag_ids: []. permit(:tag_ids) only accepts a single value, so the array is dropped without an error and the tags never save.'
+  - id: rails-rescue-inside-transaction
+    type: line
+    level: 3
+    prompt: 'Create the order and reserve stock. If stock runs out, no order may be saved.'
+    code: |
+      ActiveRecord::Base.transaction do
+        order = Order.create!(order_params)
+        product.reserve!(order.quantity)
+      rescue OutOfStock
+        flash[:alert] = "Out of stock"
+      end
+    bug_line: 4
+    fix: 'Rescue OutOfStock outside the transaction block'
+    why: 'A transaction only rolls back when an exception leaves the block. Rescuing inside it swallows the error, so the order commits without stock.'
+  - id: rails-save-in-transaction
+    type: line
+    level: 2
+    prompt: 'Move credit between two accounts, all or nothing'
+    code: |
+      ActiveRecord::Base.transaction do
+        from.balance -= amount
+        to.balance += amount
+        from.save!
+        to.save
+      end
+    bug_line: 5
+    fix: 'to.save!'
+    why: 'Use save! inside transactions. save returns false on a validation error and raises nothing, so the transaction commits and the money vanishes.'
+  - id: rails-enum-positions
+    type: choice
+    level: 3
+    prompt: 'Rows already store status 1 for archived. What happens after adding :pending at the front?'
+    code: |
+      # before: enum :status, [:active, :archived]
+      enum :status, [:pending, :active, :archived]
+    options:
+    - 'Archived rows now read as active'
+    - 'Rails renumbers the existing rows'
+    - 'Nothing, enums match by name'
+    - 'The app fails to boot'
+    answers:
+    - A
+    why: 'Declare enums with explicit values, like enum :status, { active: 0, archived: 1 }. The array form numbers by position, so inserting a value changes what old rows mean.'
+  - id: rails-cache-key-version
+    type: line
+    level: 2
+    prompt: 'Cache each user''s stats until their record changes'
+    code: |
+      def stats_for(user)
+        Rails.cache.fetch("stats/#{user.id}") do
+          StatsCalculator.new(user).call
+        end
+      end
+    bug_line: 2
+    fix: 'Rails.cache.fetch([user, "stats"]) do'
+    why: 'Build cache keys from the record, as fetch([user, "stats"]). Rails versions the entry with updated_at, so it refreshes after a change. A key with only the id never does.'
+  - id: rails-params-are-strings
+    type: choice
+    level: 1
+    prompt: 'What happens when the URL has ?per_page=50?'
+    code: |
+      per_page = params[:per_page] || 25
+      per_page = 100 if per_page > 100
+    options:
+    - 'ArgumentError: comparison of String with 100 failed'
+    - 'per_page stays 50'
+    - 'per_page becomes 100'
+    - 'per_page becomes 25'
+    answers:
+    - A
+    why: 'Every value in params is a String. Convert it where it comes in, with to_i, or Integer() if bad input should fail, before you compare or do math.'
+  - id: rails-boolean-param
+    type: line
+    level: 2
+    prompt: 'Only email the customer when notify is checked. The form sends "0" when it is not.'
+    code: |
+      def update
+        @order.update!(order_params)
+        OrderMailer.updated(@order).deliver_later if params[:notify]
+        redirect_to @order
+      end
+    bug_line: 3
+    fix: 'OrderMailer.updated(@order).deliver_later if ActiveModel::Type::Boolean.new.cast(params[:notify])'
+    why: 'Params arrive as strings, and "0" and "false" are truthy in Ruby. Cast with ActiveModel::Type::Boolean.new.cast, or let a boolean model attribute do it.'
+  - id: rails-saved-change
+    type: line
+    level: 3
+    prompt: 'Notify the customer when the order status changes'
+    code: |
+      class Order < ApplicationRecord
+        after_commit :notify_customer, if: :status_changed?
+
+        private
+
+        def notify_customer
+          StatusMailer.changed(self).deliver_later
+        end
+      end
+    bug_line: 2
+    fix: 'after_commit :notify_customer, if: :saved_change_to_status?'
+    why: 'After a save, ask saved_change_to_status?. status_changed? only describes unsaved changes, so in after_commit it is always false and nobody is told.'
+  - id: rails-find-each-order
+    type: choice
+    level: 3
+    prompt: 'What does this do?'
+    code: |
+      User.order(:name).find_each do |user|
+        Exporter.write(user)
+      end
+    options:
+    - 'Ignores order(:name), logs a warning and walks users by id'
+    - 'Exports users sorted by name'
+    - 'Raises because find_each cannot be ordered'
+    - 'Loads every user, then sorts them by name'
+    answers:
+    - A
+    why: 'find_each always walks the primary key in batches and drops your order with only a log warning. If order matters, sort the output afterwards.'
+  - id: rails-where-not-null
+    type: choice
+    level: 3
+    prompt: 'Users have role "admin", "member" or NULL. Who does this return?'
+    code: |
+      User.where.not(role: "admin")
+    options:
+    - 'Only members'
+    - 'Members and users with no role'
+    - 'Every user'
+    - 'Only users with no role'
+    answers:
+    - A
+    why: 'SQL treats a comparison with NULL as unknown, so where.not drops NULL rows too. Add .or(User.where(role: nil)) when they should count, or give the column a default.'
+  - id: rails-html-safe-interpolation
+    type: line
+    level: 2
+    prompt: 'Show the user''s name in bold from a helper'
+    code: |
+      module UsersHelper
+        def bold_name(user)
+          return "" if user.nil?
+          "<b>#{user.name}</b>".html_safe
+        end
+      end
+    bug_line: 4
+    fix: 'tag.b(user.name)'
+    why: 'html_safe trusts the whole string, including the name inside it, so a name like <script> runs. Build HTML with tag helpers, which escape the content.'
+  - id: rails-delegate-allow-nil
+    type: line
+    level: 2
+    prompt: 'Show the company name, or nil for users without a company'
+    code: |
+      class User < ApplicationRecord
+        belongs_to :company, optional: true
+        delegate :name, to: :company, prefix: true
+      end
+
+      user.company_name
+    bug_line: 3
+    fix: 'delegate :name, to: :company, prefix: true, allow_nil: true'
+    why: 'Add allow_nil: true when you delegate to an optional association. Without it a user with no company raises a DelegationError instead of returning nil.'
+  - id: rails-deliver-later
+    type: choice
+    level: 1
+    prompt: 'Signup is slow because the welcome email is sent during the request. What is the fix?'
+    code: |
+      UserMailer.welcome(@user).deliver_now
+    options:
+    - 'Use deliver_later'
+    - 'Wrap deliver_now in Thread.new'
+    - 'Send it from a before_action'
+    - 'Cache the email'
+    answers:
+    - A
+    why: 'Send email with deliver_later so a background job does it. A slow mail server then cannot slow down or break the request.'
+  - id: rails-belongs-to-required
+    type: choice
+    level: 2
+    prompt: 'A user without a company fails to save with "Company must exist". Why?'
+    code: |
+      class User < ApplicationRecord
+        belongs_to :company
+      end
+    options:
+    - 'belongs_to is required by default since Rails 5'
+    - 'company_id has a NOT NULL constraint'
+    - 'belongs_to needs a dependent: option'
+    - 'The company was not preloaded'
+    answers:
+    - A
+    why: 'Since Rails 5 belongs_to adds a presence validation. Write belongs_to :company, optional: true when the link really is optional, and allow NULL in the column to match.'
+  - id: rails-forbidden-attributes
+    type: choice
+    level: 2
+    prompt: 'What happens when this action runs?'
+    code: |
+      def create
+        @user = User.new(params[:user])
+        @user.save
+      end
+    options:
+    - 'It raises ActiveModel::ForbiddenAttributesError'
+    - 'It saves every attribute that was sent'
+    - 'It saves only name and email'
+    - 'It ignores all attributes and saves a blank user'
+    answers:
+    - A
+    why: 'Rails refuses to mass assign unfiltered params. Pass params.require(:user).permit(...) so you decide which fields users may set.'
+  - id: rails-render-json-leak
+    type: line
+    level: 3
+    prompt: 'Return the user''s public profile as JSON'
+    code: |
+      class ProfilesController < ApplicationController
+        def show
+          user = User.find(params[:id])
+          render json: user
+        end
+      end
+    bug_line: 4
+    fix: 'render json: user.as_json(only: [:id, :name, :avatar_url])'
+    why: 'render json: model serializes every column, including password_digest and tokens. List the fields with only:, or use a serializer, for anything public.'
+  - id: rails-date-in-sql
+    type: line
+    level: 3
+    prompt: 'Count today''s signups in the app''s time zone'
+    code: |
+      class Report
+        def signups_today
+          User.where("DATE(created_at) = ?", Date.current).count
+        end
+      end
+    bug_line: 3
+    fix: 'User.where(created_at: Time.current.all_day).count'
+    why: 'Compare timestamps with a time range like Time.current.all_day. DATE(created_at) runs on the UTC value in the database, so signups near midnight land on the wrong day.'
+  - id: rails-with-lock
+    type: choice
+    level: 3
+    prompt: 'Two withdrawals for one account run at once. Both read a balance of 100 and both pass the check. What fixes it?'
+    code: |
+      def withdraw!(amount)
+        raise InsufficientFunds if balance < amount
+        self.balance -= amount
+        save!
+      end
+    options:
+    - 'Wrap the body in with_lock do ... end'
+    - 'Add validates :balance, numericality: { greater_than_or_equal_to: 0 }'
+    - 'Use update_column instead of save!'
+    - 'Retry the withdrawal when it fails'
+    answers:
+    - A
+    why: 'Read, check, then write on shared data needs a lock. with_lock reloads the row with SELECT ... FOR UPDATE in a transaction, so the second request waits and sees the new balance.'
+  PHP:
+  - id: php-strpos
+    type: line
+    level: 1
+    prompt: Greet admins when the role contains "admin"
+    code: |
+      $role = "admin-user";
+      if (strpos($role, "admin")) {
+          echo "Welcome, admin";
+      }
+    bug_line: 2
+    fix: if (str_contains($role, "admin")) {
+    why: strpos returns 0 when the match is at the start, and 0 is falsy. Compare with !== false, or use str_contains in PHP 8.
+  - id: php-loose-compare
+    type: choice
+    level: 2
+    prompt: What does this print in PHP 8?
+    code: |
+      var_dump("abc" == 0);
+    options:
+    - bool(false)
+    - bool(true)
+    - TypeError
+    - 'NULL'
+    answers:
+    - A
+    why: PHP 8 changed string to number comparison. A non-numeric string is no longer cast to 0, so "abc" == 0 is false. In PHP 7 it was true.
+  - id: php-sql-injection
+    type: line
+    level: 2
+    prompt: Load the user from the query string
+    code: |
+      <?php
+      $id = $_GET["id"];
+      $sql = "SELECT * FROM users WHERE id = $id";
+      $user = $pdo->query($sql)->fetch();
+      echo $user["name"];
+    bug_line: 3
+    fix: $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?"); $stmt->execute([$id]);
+    why: The request value goes straight into SQL, so ?id=1 OR 1=1 returns every row. Use a prepared statement.
+  - id: php-arrays-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement that is WRONG.
+    options:
+    - array_merge renumbers integer keys
+    - Arrays are passed to functions by reference by default
+    - isset($a['k']) is false when the value is null
+    - count() on a string returns its length
+    answers:
+    - B
+    - D
+    why: Arrays are passed by value (copied on write). In PHP 8, count() on a string throws a TypeError. Use strlen for strings.
+  - id: php-md5-password
+    type: line
+    level: 1
+    prompt: Store a new user's password safely
+    code: |
+      <?php
+      $email = $_POST["email"];
+      $hash = md5($_POST["password"]);
+      $stmt = $pdo->prepare("INSERT INTO users VALUES (?, ?)");
+      $stmt->execute([$email, $hash]);
+    bug_line: 3
+    fix: $hash = password_hash($_POST["password"], PASSWORD_DEFAULT);
+    why: MD5 is fast and unsalted, so leaked hashes crack in seconds. password_hash uses a slow salted algorithm. Check with password_verify.
+  - id: php-foreach-reference
+    type: choice
+    level: 3
+    prompt: What does print_r show?
+    code: |
+      $a = [1, 2, 3];
+      foreach ($a as &$v) {}
+      foreach ($a as $v) {}
+      print_r($a);
+    options:
+    - '[1, 2, 2]'
+    - '[1, 2, 3]'
+    - '[3, 3, 3]'
+    - '[1, 1, 1]'
+    answers:
+    - A
+    why: After the first loop $v still references the last element. The second loop writes each value into it, so the last slot ends up as 2. unset($v) after a by-reference loop.
+  - id: php-array-search-zero
+    type: line
+    level: 2
+    prompt: Grant access when the user has the admin role
+    code: |
+      $roles = ['admin', 'editor'];
+      if (array_search('admin', $roles)) {
+          grantAccess();
+      }
+    bug_line: 2
+    fix: if (in_array('admin', $roles, true)) {
+    why: array_search returns the key 0 for the first element, and 0 is falsy, so admins are refused.
+  - id: php-xss-echo
+    type: line
+    level: 1
+    prompt: Greet the visitor by name
+    code: |
+      <?php $name = $_GET['name'] ?? 'friend'; ?>
+      <main>
+        <h1>Welcome</h1>
+        <p>Hello, <?= $name ?></p>
+      </main>
+    bug_line: 4
+    fix: <p>Hello, <?= htmlspecialchars($name) ?></p>
+    why: Raw input in HTML lets anyone inject a script tag. Escape every value you print.
+  - id: php-array-copy
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      $a = [1, 2, 3];
+      $b = $a;
+      $b[] = 4;
+      echo count($a);
+    options:
+    - "3"
+    - "4"
+    - "0"
+    - An error
+    answers:
+    - A
+    why: PHP arrays are copied on assignment, so adding to $b leaves $a with 3 items. Objects, unlike arrays, are shared.
+  - id: php-plus-concat
+    type: line
+    level: 1
+    prompt: Join first and last name
+    code: |
+      <?php
+      function fullName($first, $last) {
+          return $first + ' ' + $last;
+      }
+      echo fullName('Ada', 'Lovelace');
+    bug_line: 3
+    fix: return $first . ' ' . $last;
+    why: + is numeric addition. With non-numeric strings PHP 8 throws a TypeError. Use . to join strings.
+  - id: php-falsy
+    type: choice
+    level: 2
+    prompt: Select every value that is falsy in PHP.
+    options:
+    - "\"0\""
+    - "\"\""
+    - "\"0.0\""
+    - "[]"
+    answers:
+    - A
+    - B
+    - D
+    why: The string "0", the empty string and the empty array are falsy. "0.0" is a non-empty string other than "0", so it is truthy.
+  - id: php-password-rehash
+    type: line
+    level: 2
+    prompt: Log the user in when the password is right
+    code: |
+      $hash = password_hash($input, PASSWORD_DEFAULT);
+      if ($hash === $user['password_hash']) {
+          login($user);
+      }
+    bug_line: 2
+    fix: if (password_verify($input, $user['password_hash'])) {
+    why: password_hash adds a new random salt each time, so a fresh hash never equals the stored one. password_verify does the comparison.
+  - id: php-division-precedence
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      echo intdiv(7, 2) . ' ' . 7 / 2;
+    options:
+    - 3 3.5
+    - 3.5 3.5
+    - 3 3
+    - 4 3.5
+    answers:
+    - A
+    why: intdiv drops the remainder. / binds tighter than . so 7 / 2 is 3.5 before it is joined.
+  - id: php-null-coalesce
+    type: line
+    level: 2
+    prompt: Default to page 1 when there is no page in the URL
+    code: |
+      <?php
+      $page = $_GET['page'] ?: 1;
+      $perPage = 20;
+      $offset = ($page - 1) * $perPage;
+      $posts = Post::latest($perPage, $offset);
+    bug_line: 2
+    fix: $page = $_GET['page'] ?? 1;
+    why: "?: reads the key first and warns \"Undefined array key\" when it is missing. ?? checks that it is set before reading."
+  - id: php-strlen-bytes
+    type: choice
+    level: 2
+    prompt: The file is UTF-8. What does this print?
+    code: |
+      echo strlen('héllo');
+    options:
+    - "6"
+    - "5"
+    - "4"
+    - An error
+    answers:
+    - A
+    why: strlen counts bytes, and é takes 2 bytes in UTF-8. Use mb_strlen to count characters.
+  - id: php-include-input
+    type: choice
+    level: 3
+    prompt: What is wrong with include($_GET['page'] . '.php')?
+    options:
+    - A visitor can pick which file runs, including ones you never meant to expose
+    - Nothing, the .php suffix makes it safe
+    - It is only slow
+    - include cannot take a variable
+    answers:
+    - A
+    why: User input decides which code runs. Map allowed page names to files with a fixed list instead.
+  - id: php-session-regenerate
+    type: choice
+    level: 3
+    prompt: What should you call right after a user logs in?
+    options:
+    - session_regenerate_id(true)
+    - session_start()
+    - session_destroy()
+    - setcookie('PHPSESSID', '')
+    answers:
+    - A
+    why: A fresh session id stops session fixation, where an attacker plants a known id before the victim logs in.
+  - id: php-strict-types
+    type: choice
+    level: 2
+    prompt: The file starts with declare(strict_types=1). What happens?
+    code: |
+      function double(int $n): int {
+          return $n * 2;
+      }
+      echo double("5");
+    options:
+    - It throws a TypeError
+    - It prints 10
+    - It prints a warning, then 10
+    - It prints 0
+    answers:
+    - A
+    why: Without strict types PHP quietly turns "5" into 5. With them, a wrong type fails loudly at the call.
+  - id: php-isset-null
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      $a = ['k' => null];
+      var_dump(isset($a['k']), array_key_exists('k', $a));
+    options:
+    - bool(false) bool(true)
+    - bool(true) bool(true)
+    - bool(false) bool(false)
+    - bool(true) bool(false)
+    answers:
+    - A
+    why: isset is false when the value is null, even though the key is there. Use array_key_exists to ask whether the key exists.
+  - id: php-csrf-token
+    type: choice
+    level: 2
+    prompt: A POST form changes the user's email. What stops another site from submitting it for them?
+    options:
+    - A CSRF token in the form, checked on the server
+    - Checking that the request is a POST
+    - Serving the site over HTTPS
+    - A hidden field with the user id
+    answers:
+    - A
+    why: The browser sends the session cookie with any site's form. A token that only your page knows proves the form came from you. SameSite cookies help too.
+  - id: php-json-decode-array
+    type: line
+    level: 2
+    prompt: Read the user's name from the JSON body
+    code: |
+      $body = file_get_contents('php://input');
+      $data = json_decode($body);
+      $name = $data['name'] ?? 'guest';
+      echo htmlspecialchars($name);
+    bug_line: 2
+    fix: $data = json_decode($body, true);
+    why: Without true, json_decode returns an object, and $data['name'] throws "Cannot use object of type stdClass as array".
+  - id: php-redirect-exit
+    type: line
+    level: 2
+    prompt: Send logged-out visitors to the login page
+    code: |
+      <?php
+      session_start();
+      if (!isset($_SESSION['user_id'])) {
+          header('Location: /login');
+      }
+      echo render_admin_panel();
+    bug_line: 4
+    fix: "header('Location: /login'); exit;"
+    why: header() only adds a header. The script keeps running and still sends the admin panel in the body. Call exit right after redirecting.
+  - id: php-sort-in-place
+    type: line
+    level: 1
+    prompt: Print the names in order
+    code: |
+      $names = ['Cleo', 'Ana', 'Ben'];
+      $sorted = sort($names);
+      foreach ($sorted as $name) {
+          echo $name, "\n";
+      }
+    bug_line: 2
+    fix: sort($names); and loop over $names
+    why: sort() sorts the array in place and returns true. The loop gets a bool, warns, and prints nothing.
+  - id: php-array-merge-keys
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      print_r(array_merge([5 => 'a'], [5 => 'b']));
+    options:
+    - Array ( [0] => a [1] => b )
+    - Array ( [5] => b )
+    - Array ( [5] => a )
+    - Array ( [5] => a [6] => b )
+    answers:
+    - A
+    why: array_merge renumbers number keys from 0. To keep keys, use + (the left value wins) or array_replace (the right value wins).
+  Go:
+  - id: go-nil-map
+    type: line
+    level: 1
+    prompt: Count how often each word appears
+    code: |
+      var counts map[string]int
+      for _, w := range words {
+          counts[w]++
+      }
+    bug_line: 1
+    fix: counts := make(map[string]int)
+    why: 'A declared map is nil. Reading a nil map is fine, but writing to it panics: assignment to entry in nil map.'
+  - id: go-unbuffered-channel
+    type: choice
+    level: 2
+    prompt: What happens when this runs?
+    code: |
+      func main() {
+          ch := make(chan int)
+          ch <- 1
+          fmt.Println(<-ch)
+      }
+    options:
+    - 'fatal error: all goroutines are asleep - deadlock!'
+    - Prints 1
+    - Prints 0
+    - Compile error
+    answers:
+    - A
+    why: Sending on an unbuffered channel blocks until someone receives. Nobody else is running, so main blocks forever. Use a goroutine or make(chan int, 1).
+  - id: go-defer-loop
+    type: choice
+    level: 3
+    prompt: This loop opens 10,000 files. What goes wrong?
+    code: |
+      for _, path := range paths {
+          f, err := os.Open(path)
+          if err != nil { return err }
+          defer f.Close()
+          process(f)
+      }
+    options:
+    - Every file stays open until the function returns
+    - defer closes each file at the end of its loop iteration
+    - Go closes the files when f is reassigned
+    - Nothing, defer is free
+    answers:
+    - A
+    why: defer runs when the surrounding function returns, not at the end of the loop body. You can run out of file descriptors. Move the body into its own function.
+  - id: go-swallowed-error
+    type: line
+    level: 1
+    prompt: Fail when the file can't be opened
+    code: |
+      func load(path string) ([]byte, error) {
+          f, err := os.Open(path)
+          if err != nil {
+              return nil, nil
+          }
+          defer f.Close()
+          return io.ReadAll(f)
+      }
+    bug_line: 4
+    fix: return nil, err
+    why: Returning a nil error hides the failure. The caller thinks it got an empty file.
+  - id: go-append-shared
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      s := []int{1, 2, 3}
+      t := s[:2]
+      t = append(t, 99)
+      fmt.Println(s)
+    options:
+    - "[1 2 99]"
+    - "[1 2 3]"
+    - "[1 2 3 99]"
+    - It panics
+    answers:
+    - A
+    why: t shares s's backing array and still has room, so append writes 99 over s[2].
+  - id: go-defer-nil-body
+    type: line
+    level: 2
+    prompt: Close the response body
+    code: |
+      resp, err := http.Get(url)
+      defer resp.Body.Close()
+      if err != nil {
+          return err
+      }
+    bug_line: 2
+    fix: Move the defer below the error check
+    why: When err is set resp is nil, so resp.Body panics before you ever see the error.
+  - id: go-zero-string
+    type: choice
+    level: 1
+    prompt: What is the zero value of a string in Go?
+    options:
+    - "\"\""
+    - nil
+    - "\"nil\""
+    - It has none
+    answers:
+    - A
+    why: Every type has a zero value. For strings it is the empty string, and a string can never be nil.
+  - id: go-waitgroup-add
+    type: line
+    level: 3
+    prompt: Wait for every job to finish
+    code: |
+      var wg sync.WaitGroup
+      for _, job := range jobs {
+          go func() {
+              wg.Add(1)
+              defer wg.Done()
+              run(job)
+          }()
+      }
+      wg.Wait()
+    bug_line: 4
+    fix: Call wg.Add(1) before the go statement
+    why: Wait can run before any goroutine has called Add, so it returns right away while jobs are still running.
+  - id: go-nil-interface
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      var p *MyErr = nil
+      var err error = p
+      fmt.Println(err == nil)
+    options:
+    - "false"
+    - "true"
+    - It panics
+    - It does not compile
+    answers:
+    - A
+    why: An interface is nil only when both its type and value are nil. Here the type is *MyErr.
+  - id: go-defer-lock
+    type: line
+    level: 1
+    prompt: Read the counter under a lock
+    code: |
+      func (c *Counter) Get() int {
+          c.mu.Lock()
+          defer c.mu.Lock()
+          return c.n
+      }
+    bug_line: 3
+    fix: defer c.mu.Unlock()
+    why: Locking again on return blocks forever, and every later caller waits too.
+  - id: go-maps
+    type: choice
+    level: 2
+    prompt: Select every true statement about Go maps.
+    options:
+    - Reading a missing key returns the zero value
+    - Iteration order is not fixed
+    - Many goroutines can write to one map safely
+    - You can write to a nil map
+    answers:
+    - A
+    - B
+    why: Concurrent writes crash with a fatal error, so use a mutex or sync.Map. Writing to a nil map panics.
+  - id: go-errors-is
+    type: line
+    level: 2
+    prompt: Return ErrNotFound when there is no row, even if the error was wrapped
+    code: |
+      func (r *Repo) Find(id int) (*User, error) {
+          u, err := r.query(id)
+          if err == sql.ErrNoRows {
+              return nil, ErrNotFound
+          }
+          return u, err
+      }
+    bug_line: 3
+    fix: if errors.Is(err, sql.ErrNoRows) {
+    why: An error wrapped with %w is a different value, so == fails. errors.Is checks the whole chain.
+  - id: go-pointer-write
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      x := 5
+      y := &x
+      *y = 10
+      fmt.Println(x)
+    options:
+    - "10"
+    - "5"
+    - nil
+    - It does not compile
+    answers:
+    - A
+    why: y points at x, so writing through *y changes x.
+  - id: go-context-cancel
+    type: line
+    level: 2
+    prompt: Call the API with a 1 second timeout
+    code: |
+      func fetch(ctx context.Context) error {
+          ctx, cancel := context.WithTimeout(ctx, time.Second)
+          _ = cancel
+          return call(ctx)
+      }
+    bug_line: 3
+    fix: defer cancel()
+    why: Without cancel the context and its timer stay alive until the timeout fires. go vet warns about this.
+  - id: go-string-of-int
+    type: line
+    level: 2
+    prompt: Turn the id into text for a cache key
+    code: |
+      func cacheKey(id int) string {
+          key := string(id)
+          return "user:" + key
+      }
+    bug_line: 2
+    fix: key := strconv.Itoa(id)
+    why: string(65) builds the character with code point 65, so the key is "A".
+  - id: go-defer-order
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      for i := 0; i < 3; i++ {
+          defer fmt.Print(i)
+      }
+    options:
+    - "210"
+    - "012"
+    - "333"
+    - "222"
+    answers:
+    - A
+    why: Deferred calls run last in, first out, and their arguments are evaluated when defer runs.
+  - id: go-range-copy
+    type: line
+    level: 2
+    prompt: Give every user a 10 point bonus
+    code: |
+      func bonus(users []User) {
+          for _, u := range users {
+              u.Points += 10
+          }
+      }
+    bug_line: 2
+    fix: for i := range users { users[i].Points += 10 }
+    why: u is a copy of each element, so the change is thrown away. Index into the slice to change the real element.
+  - id: go-nil-slice-json
+    type: choice
+    level: 3
+    prompt: What does this print?
+    code: |
+      var a []int
+      b := []int{}
+      x, _ := json.Marshal(a)
+      y, _ := json.Marshal(b)
+      fmt.Println(string(x), string(y))
+    options:
+    - null []
+    - '[] []'
+    - null null
+    - '[] null'
+    answers:
+    - A
+    why: A nil slice becomes null in JSON, and an empty slice becomes []. Start with []int{} when clients expect an array.
+  - id: go-concurrent-map-writes
+    type: choice
+    level: 2
+    prompt: Two goroutines write to the same map without a lock. What happens?
+    options:
+    - The program can crash with "concurrent map writes"
+    - The last write wins safely
+    - It doesn't compile
+    - Go locks the map for you
+    answers:
+    - A
+    why: Maps are not safe for use from several goroutines. Guard them with a sync.Mutex, or use sync.Map.
+  - id: go-shadowed-err
+    type: line
+    level: 3
+    prompt: Return the error when saving fails
+    code: |
+      func save(u User) error {
+          var err error
+          if u.New {
+              err := db.Insert(u)
+              log.Println(err)
+          } else {
+              err = db.Update(u)
+          }
+          return err
+      }
+    bug_line: 4
+    fix: err = db.Insert(u)
+    why: := declares a new err inside the if block. The outer err stays nil, so a failed insert returns no error.
+  - id: go-len-bytes
+    type: choice
+    level: 2
+    prompt: What does len("héllo") return?
+    options:
+    - '6'
+    - '5'
+    - '7'
+    - '10'
+    answers:
+    - A
+    why: len counts bytes, and é takes 2 bytes in UTF-8. Use utf8.RuneCountInString to count characters.
+  - id: go-unused-import
+    type: choice
+    level: 1
+    prompt: A Go file imports a package it never uses. What happens?
+    options:
+    - It doesn't compile
+    - It compiles with a warning
+    - The import is skipped at run time
+    - It runs, but starts slower
+    answers:
+    - A
+    why: Go rejects unused imports and unused local variables. goimports adds and removes imports for you.
+  - id: go-default-client-timeout
+    type: choice
+    level: 3
+    prompt: Why avoid http.Get when your server calls another API?
+    options:
+    - The default client has no timeout, so a slow API can hang the request forever
+    - http.Get doesn't follow redirects
+    - http.Get can't send JSON
+    - http.Get opens a new TCP connection every time
+    answers:
+    - A
+    why: http.DefaultClient waits forever. Make a client with Timeout set, or pass a context with a deadline.
+  - id: go-defer-args
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      x := 1
+      defer fmt.Println(x)
+      x = 2
+    options:
+    - '1'
+    - '2'
+    - '0'
+    - Nothing
+    answers:
+    - A
+    why: A deferred call's arguments are worked out when the defer line runs. Wrap it in a closure, defer func() { fmt.Println(x) }(), to see the latest value.
+  Java:
+  - id: java-string-equals
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      String a = "hi";
+      String b = new String("hi");
+      System.out.println(a == b);
+    options:
+    - 'false'
+    - 'true'
+    - It does not compile
+    - NullPointerException
+    answers:
+    - A
+    why: == compares references. new String makes a different object. Compare strings with .equals().
+  - id: java-integer-cache
+    type: line
+    level: 2
+    prompt: Print "same" when both values are equal
+    code: |
+      Integer a = 1000;
+      Integer b = 1000;
+      if (a == b) {
+          System.out.println("same");
+      }
+    bug_line: 3
+    fix: if (a.equals(b)) {
+    why: Integer is an object. Java caches only -128 to 127, so two boxed 1000s are different objects and == is false.
+  - id: java-off-by-one
+    type: line
+    level: 1
+    prompt: Print every item
+    code: |
+      void printAll(String[] items) {
+          for (int i = 0; i <= items.length; i++) {
+              print(items[i]);
+          }
+      }
+    bug_line: 2
+    fix: for (int i = 0; i < items.length; i++) {
+    why: The last index is length - 1, so the final turn throws ArrayIndexOutOfBoundsException.
+  - id: java-string-concat-order
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      System.out.println(1 + 2 + "3" + 4 + 5);
+    options:
+    - "3345"
+    - "12345"
+    - "15"
+    - "339"
+    answers:
+    - A
+    why: + runs left to right. 1 + 2 is 3, then everything after the string is joined as text.
+  - id: java-remove-while-looping
+    type: line
+    level: 2
+    prompt: Remove inactive users
+    code: |
+      for (User u : users) {
+          if (!u.isActive()) {
+              users.remove(u);
+          }
+      }
+    bug_line: 3
+    fix: users.removeIf(u -> !u.isActive());
+    why: Changing a list while a for-each loop walks it throws ConcurrentModificationException.
+  - id: java-equals-hashcode
+    type: choice
+    level: 2
+    prompt: A class overrides equals but not hashCode. What breaks?
+    options:
+    - A HashSet can hold two objects that are equal
+    - == stops working
+    - toString throws
+    - Nothing
+    answers:
+    - A
+    why: Hash collections look up by hashCode first. Equal objects with different hash codes land in different buckets.
+  - id: java-int-division
+    type: line
+    level: 2
+    prompt: Show progress as a percent
+    code: |
+      int done = 3;
+      int total = 4;
+      double pct = done / total * 100;
+      label.setText(pct + "%");
+    bug_line: 3
+    fix: double pct = done * 100.0 / total;
+    why: 3 / 4 is integer division and gives 0 before it becomes a double, so pct is 0.0.
+  - id: java-primitives
+    type: choice
+    level: 1
+    prompt: Select every primitive type.
+    options:
+    - int
+    - String
+    - boolean
+    - Integer
+    answers:
+    - A
+    - C
+    why: String and Integer are classes. int and boolean are primitives and can't be null.
+  - id: java-try-with-resources
+    type: line
+    level: 2
+    prompt: Never leak a connection, even when the query fails
+    code: |
+      Connection c = ds.getConnection();
+      PreparedStatement s = c.prepareStatement(sql);
+      s.execute();
+      c.close();
+    bug_line: 1
+    fix: try (Connection c = ds.getConnection()) { ... }
+    why: If execute throws, close never runs and the pool runs out of connections. try-with-resources always closes.
+  - id: java-null-concat
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      String s = null;
+      System.out.println(s + "!");
+    options:
+    - null!
+    - "!"
+    - It throws NullPointerException
+    - It does not compile
+    answers:
+    - A
+    why: String concatenation turns null into the text "null". Calling s.length() would throw.
+  - id: java-optional-null-check
+    type: line
+    level: 2
+    prompt: Greet the user only when one was found
+    code: |
+      Optional<User> u = repo.find(id);
+      if (u != null) {
+          greet(u.get());
+      }
+    bug_line: 2
+    fix: if (u.isPresent()) {
+    why: The Optional itself is never null. An empty one passes the check and get() throws NoSuchElementException.
+  - id: java-linked-hash-set
+    type: choice
+    level: 2
+    prompt: Which collection keeps insertion order and drops duplicates?
+    options:
+    - LinkedHashSet
+    - HashSet
+    - TreeSet
+    - ArrayList
+    answers:
+    - A
+    why: HashSet has no order and TreeSet sorts. ArrayList keeps order but allows duplicates.
+  - id: java-lazy-singleton
+    type: line
+    level: 3
+    prompt: Build one Config, even with many threads
+    code: |
+      private static Config instance;
+      static Config get() {
+          if (instance == null) {
+              instance = new Config();
+          }
+          return instance;
+      }
+    bug_line: 2
+    fix: static synchronized Config get() {
+    why: Two threads can both see null and each build a Config. Synchronize, or use a holder class or an enum.
+  - id: java-substring
+    type: choice
+    level: 1
+    prompt: What does "abc".substring(1) return?
+    options:
+    - "\"bc\""
+    - "\"a\""
+    - "\"ab\""
+    - "\"c\""
+    answers:
+    - A
+    why: substring(1) starts at index 1 and runs to the end.
+  - id: java-final-list
+    type: choice
+    level: 3
+    prompt: What is true about final List<String> names = new ArrayList<>()?
+    options:
+    - You can still add items to names
+    - names can point at another list later
+    - The list can't change
+    - It is thread safe
+    answers:
+    - A
+    why: final fixes the reference, not the object. Use List.of or Collections.unmodifiableList for a list that can't change.
+  - id: java-switch-fallthrough
+    type: line
+    level: 1
+    prompt: Name the difficulty
+    code: |
+      switch (level) {
+          case 1:
+              label = "easy";
+          case 2:
+              label = "medium";
+              break;
+      }
+    bug_line: 3
+    fix: label = "easy"; break;
+    why: Without break, case 1 falls through into case 2 and label ends up "medium".
+  - id: java-map-get-unboxing
+    type: line
+    level: 2
+    prompt: Add the score to the player's total
+    code: |
+      Map<String, Integer> totals = new HashMap<>();
+      void add(String player, int score) {
+          int current = totals.get(player);
+          totals.put(player, current + score);
+      }
+    bug_line: 3
+    fix: int current = totals.getOrDefault(player, 0);
+    why: get returns null for a new player, and turning null into an int throws NullPointerException. totals.merge(player, score, Integer::sum) also works.
+  - id: java-string-plus-loop
+    type: choice
+    level: 2
+    prompt: Building a long string with += in a loop of 100,000 rounds is slow. Why?
+    options:
+    - Each += makes a new String and copies everything so far
+    - Strings are locked between threads
+    - The JVM can't optimize loops
+    - += converts the string to bytes each time
+    answers:
+    - A
+    why: Strings can't change, so every += copies the whole text again. A StringBuilder appends in place.
+  - id: java-checked-exception
+    type: choice
+    level: 1
+    prompt: A method calls Files.readString but neither catches nor declares IOException. What happens?
+    options:
+    - It doesn't compile
+    - It compiles, and crashes if the file is missing
+    - It returns null if the file is missing
+    - It returns an empty string if the file is missing
+    answers:
+    - A
+    why: IOException is a checked exception. You must catch it or add throws IOException to the method.
+  - id: java-money-type
+    type: choice
+    level: 1
+    prompt: Which type should hold money amounts?
+    options:
+    - BigDecimal, or a long count of cents
+    - double
+    - float
+    - int count of whole units
+    answers:
+    - A
+    why: double can't store most decimal fractions exactly, so 0.1 + 0.2 is 0.30000000000000004. Money needs exact math.
+  - id: java-equals-on-null
+    type: line
+    level: 1
+    prompt: Show the banner when the plan is "pro". Users without a plan have null.
+    code: |
+      void render(User user) {
+          String plan = user.getPlan();
+          if (plan.equals("pro")) {
+              showBanner();
+          }
+      }
+    bug_line: 3
+    fix: if ("pro".equals(plan)) {
+    why: Calling equals on null throws NullPointerException. With the literal first, a null plan is just not equal.
+  - id: java-unsafe-counter
+    type: line
+    level: 3
+    prompt: Count requests coming from many threads
+    code: |
+      class Stats {
+          private int count = 0;
+          void hit() { count++; }
+          int total() { return count; }
+      }
+    bug_line: 3
+    fix: Use an AtomicInteger and call count.incrementAndGet()
+    why: count++ reads, adds and writes in three steps. Two threads can read the same value, and one hit is lost.
+  - id: java-stream-reuse
+    type: choice
+    level: 3
+    prompt: What happens?
+    code: |
+      Stream<String> names = users.stream().map(User::name);
+      long n = names.count();
+      List<String> list = names.toList();
+    options:
+    - IllegalStateException, the stream was already used
+    - list holds every name
+    - list is empty
+    - It doesn't compile
+    answers:
+    - A
+    why: A stream can be consumed only once. Collect to a list first, or call users.stream() again.
+  - id: java-arrays-as-list
+    type: choice
+    level: 3
+    prompt: What happens?
+    code: |
+      List<String> list = Arrays.asList("a", "b");
+      list.add("c");
+    options:
+    - UnsupportedOperationException
+    - list becomes [a, b, c]
+    - It doesn't compile
+    - The add is ignored
+    answers:
+    - A
+    why: Arrays.asList is a fixed-size view of an array. Wrap it, new ArrayList<>(Arrays.asList(...)), when you need to add.
+  HTTP:
+  - id: http-idempotency
+    type: choice
+    level: 2
+    prompt: A mobile app retries POST /payments after a timeout. What prevents charging twice?
+    options:
+    - An idempotency key the server stores and checks
+    - Switching to GET
+    - A longer timeout
+    - Retrying faster
+    answers:
+    - A
+    why: The first request may have succeeded. The client sends the same unique key on every retry, and the server returns the stored result instead of charging again.
+  - id: http-wrong
+    type: choice
+    level: 1
+    prompt: Select every statement that is WRONG.
+    options:
+    - GET requests should not change server state
+    - 401 means logged in but not allowed
+    - A 204 response has no body
+    - PUT is not idempotent
+    answers:
+    - B
+    - D
+    why: 401 means not authenticated. Logged in but not allowed is 403. PUT replaces a resource, so repeating it is idempotent.
+  - id: http-401
+    type: choice
+    level: 1
+    prompt: The request has no login token. Which status code?
+    options:
+    - "401"
+    - "403"
+    - "404"
+    - "500"
+    answers:
+    - A
+    why: 401 means the server doesn't know who you are. 403 means it knows and says no.
+  - id: http-403
+    type: choice
+    level: 1
+    prompt: The user is logged in but may not see this page. Which status code?
+    options:
+    - "403"
+    - "401"
+    - "400"
+    - "409"
+    answers:
+    - A
+    why: 403 Forbidden is for a known user without permission. Logging in again won't help.
+  - id: http-idempotent-methods
+    type: choice
+    level: 2
+    prompt: Select every method that must be idempotent.
+    options:
+    - PUT
+    - POST
+    - DELETE
+    - PATCH
+    answers:
+    - A
+    - C
+    why: Sending the same PUT or DELETE twice leaves the same state. POST and PATCH make no such promise.
+  - id: http-cors
+    type: choice
+    level: 2
+    prompt: The browser blocks your fetch to another domain with a CORS error. Where is the fix?
+    options:
+    - The API must send Access-Control-Allow-Origin for your site
+    - "Set mode: 'no-cors' in fetch"
+    - Retry the request
+    - Switch to HTTP/2
+    answers:
+    - A
+    why: CORS is the server telling the browser who may read its responses. no-cors only gives you an empty, unreadable response.
+  - id: http-304
+    type: choice
+    level: 2
+    prompt: What does 304 Not Modified tell the client?
+    options:
+    - Its cached copy is still good, so use it
+    - The resource was deleted
+    - It must log in again
+    - The server is out of date
+    answers:
+    - A
+    why: The client sent If-None-Match or If-Modified-Since, and nothing changed, so no body is sent.
+  - id: http-json-content-type
+    type: line
+    level: 2
+    prompt: Send a user to the API as JSON
+    code: |
+      fetch("/api/users", {
+        method: "POST",
+        body: JSON.stringify(user),
+        headers: { "Content-Type": "text/plain" },
+      });
+    bug_line: 4
+    fix: "headers: { \"Content-Type\": \"application/json\" },"
+    why: The server decides how to parse the body from Content-Type. With text/plain most frameworks leave params empty.
+  - id: http-httponly
+    type: choice
+    level: 2
+    prompt: Which cookie attribute stops page JavaScript from reading the session cookie?
+    options:
+    - HttpOnly
+    - Secure
+    - SameSite=Lax
+    - Path=/
+    answers:
+    - A
+    why: HttpOnly hides the cookie from document.cookie, so an XSS bug can't steal it. Secure only means HTTPS.
+  - id: http-429
+    type: choice
+    level: 2
+    prompt: A client sends too many requests. What should the API return?
+    options:
+    - 429 with a Retry-After header
+    - 503 Service Unavailable
+    - 400 Bad Request
+    - 403 Forbidden
+    answers:
+    - A
+    why: 429 Too Many Requests says exactly what happened, and Retry-After tells the client when to try again.
+  - id: http-token-in-url
+    type: choice
+    level: 3
+    prompt: Why send the API token in the Authorization header and not in the URL?
+    options:
+    - URLs are saved in server logs, browser history and Referer headers
+    - HTTPS encrypts headers but not URLs
+    - URLs can't hold long tokens
+    - Servers can't read query strings
+    answers:
+    - A
+    why: With HTTPS both are encrypted on the wire. The risk is everywhere a URL gets written down afterwards.
+  - id: http-201
+    type: choice
+    level: 1
+    prompt: A POST created a new record. Which status code fits best?
+    options:
+    - "201"
+    - "200"
+    - "204"
+    - "302"
+    answers:
+    - A
+    why: 201 Created, usually with a Location header pointing at the new record.
+  - id: http-202
+    type: choice
+    level: 2
+    prompt: An export takes 10 minutes. What should POST /exports return right away?
+    options:
+    - 202 Accepted, with a URL to check the status
+    - 200 after the export finishes
+    - 408 Request Timeout
+    - 500 if it is not ready
+    answers:
+    - A
+    why: 202 says the work was accepted but isn't done. The client polls the status URL or gets a webhook.
+  - id: http-cdn-cache
+    type: choice
+    level: 2
+    prompt: Which response is safe for a shared CDN to cache?
+    options:
+    - 'The site logo with Cache-Control: public, max-age=3600'
+    - A login response that sets a session cookie
+    - GET /me with the user's profile
+    - 'Anything with Cache-Control: private'
+    answers:
+    - A
+    why: Responses about one user must not be cached where other users can get them.
+  - id: http-422
+    type: choice
+    level: 2
+    prompt: A form is sent with an invalid email. What should the API return?
+    options:
+    - 422 or 400 with a message that names the field
+    - 500 Internal Server Error
+    - 200 with error true in the body
+    - 404 Not Found
+    answers:
+    - A
+    why: 4xx means the client sent something wrong. 500 says the server broke, and 200 hides the error from clients and monitoring.
+  - id: http-webhook-signature
+    type: choice
+    level: 3
+    prompt: How does your webhook endpoint know the request really came from the payment provider?
+    options:
+    - Check the HMAC signature header using the shared secret
+    - Check the User-Agent header
+    - Check that the body is valid JSON
+    - Only accept POST
+    answers:
+    - A
+    why: Anyone can send any headers and JSON. Only the sender knows the secret used to sign the body.
+  - id: http-put-replaces
+    type: choice
+    level: 2
+    prompt: A client sends PUT /users/7 with only {"name":"Ana"}. What should a strict API do?
+    options:
+    - Replace the whole user, so missing fields are cleared or rejected
+    - Change only the name
+    - Create a second user
+    - Ignore the request
+    answers:
+    - A
+    why: PUT replaces the resource with what was sent. Use PATCH to change only some fields.
+  - id: http-get-deletes
+    type: line
+    level: 2
+    prompt: Let users delete a post
+    code: |
+      <a href="/posts/42/delete">Delete</a>
+
+      app.get("/posts/:id/delete", (req, res) => {
+        deletePost(req.params.id);
+        res.redirect("/posts");
+      });
+    bug_line: 3
+    fix: app.delete("/posts/:id", ...) and call it from a form or fetch, not a link
+    why: GET must never change data. Browsers prefetch links and crawlers follow them, which would delete posts.
+  - id: http-cache-private
+    type: choice
+    level: 3
+    prompt: A page shows the logged-in user's account. Which header stops a CDN from caching it?
+    options:
+    - 'Cache-Control: private'
+    - 'Cache-Control: public, max-age=3600'
+    - 'ETag: "v1"'
+    - 'Vary: Accept'
+    answers:
+    - A
+    why: private lets the user's own browser cache it, but no shared cache. Use no-store for very sensitive data.
+  - id: http-301
+    type: choice
+    level: 2
+    prompt: You moved /blog to /articles for good. Which status should /blog return?
+    options:
+    - 301 Moved Permanently
+    - 302 Found
+    - 404 Not Found
+    - 200 OK with the new page
+    answers:
+    - A
+    why: 301 tells browsers and search engines to use the new address from now on. 302 means the move is temporary.
+  - id: http-503
+    type: choice
+    level: 2
+    prompt: The API is down for planned maintenance. What should it return?
+    options:
+    - 503 Service Unavailable with a Retry-After header
+    - 500 Internal Server Error
+    - 404 Not Found
+    - 200 OK with an error message
+    answers:
+    - A
+    why: 503 says the outage is temporary, and Retry-After tells clients when to try again.
+  - id: http-bearer-scheme
+    type: line
+    level: 1
+    prompt: Call the API with the login token
+    code: |
+      fetch("/api/me", {
+        headers: {
+          "Authorization": token,
+          "Accept": "application/json",
+        },
+      });
+    bug_line: 3
+    fix: '"Authorization": `Bearer ${token}`,'
+    why: A bearer token goes after the word Bearer and a space. Without it, most servers answer 401.
+  - id: http-if-match
+    type: choice
+    level: 3
+    prompt: Two people edit the same document. How can the API stop the second save from overwriting the first?
+    options:
+    - Require If-Match with the ETag, and return 412 when it has changed
+    - Save whichever request arrives last
+    - Return 409 for every PUT
+    - Lock the document for an hour when someone opens it
+    answers:
+    - A
+    why: The ETag names the version the client edited. If the document changed since, 412 Precondition Failed tells the client to reload first.
+  - id: http-preflight
+    type: choice
+    level: 3
+    prompt: Why does the browser send OPTIONS before your PUT to another domain?
+    options:
+    - It is a CORS preflight that asks whether that method and those headers are allowed
+    - It checks that the server is up
+    - It fetches the API's documentation
+    - It opens a keep-alive connection
+    answers:
+    - A
+    why: The server must answer the preflight with the right Access-Control-Allow headers, or the browser never sends the PUT.

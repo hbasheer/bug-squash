@@ -1,0 +1,695 @@
+field: Mobile
+topics:
+  Kotlin:
+  - id: kotlin-mutable-cast
+    type: choice
+    level: 2
+    prompt: What happens on the JVM?
+    code: |
+      val list = listOf(1, 2, 3)
+      (list as MutableList).add(4)
+    options:
+    - UnsupportedOperationException
+    - The list becomes [1, 2, 3, 4]
+    - Compile error
+    - ClassCastException
+    answers:
+    - A
+    why: listOf returns a read-only fixed-size list. The cast compiles, but add fails at runtime. Use mutableListOf.
+  - id: kotlin-main-thread
+    type: line
+    level: 2
+    prompt: Save without freezing the screen
+    code: |
+      fun onSave() {
+          lifecycleScope.launch {
+              val data = File(path).readText()
+              upload(data)
+          }
+      }
+    bug_line: 3
+    fix: val data = withContext(Dispatchers.IO) { File(path).readText() }
+    why: lifecycleScope runs on the main thread. Reading a file there blocks the UI. Switch to Dispatchers.IO for the blocking call.
+  - id: kotlin-wrong
+    type: choice
+    level: 1
+    prompt: Select every statement that is WRONG.
+    options:
+    - val means the reference cannot be reassigned
+    - '!! returns null safely when the value is null'
+    - data class generates equals and hashCode
+    - == compares references in Kotlin
+    answers:
+    - B
+    - D
+    why: '!! throws a NullPointerException on null. In Kotlin == calls equals. === compares references.'
+  - id: kotlin-bang-bang
+    type: line
+    level: 1
+    prompt: name may be null. Use 0 when there is no name.
+    code: |
+      fun nameLength(user: User): Int {
+          val name: String? = user.nickname
+          val length = name!!.length
+          return length
+      }
+    bug_line: 3
+    fix: "val length = name?.length ?: 0"
+    why: "!! throws a NullPointerException when name is null."
+  - id: kotlin-val-var
+    type: choice
+    level: 1
+    prompt: What is the difference between val and var?
+    options:
+    - A val can't be reassigned, a var can
+    - A val is a constant known at compile time
+    - A var can be null and a val can't
+    - There is none
+    answers:
+    - A
+    why: const val is the compile-time constant. A val can still point at an object that changes.
+  - id: kotlin-map-filter
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      println(listOf(1, 2, 3).map { it * 2 }.filter { it > 2 })
+    options:
+    - "[4, 6]"
+    - "[2, 4, 6]"
+    - "[6]"
+    - "[3]"
+    answers:
+    - A
+    why: map gives [2, 4, 6], then filter keeps the values over 2.
+  - id: kotlin-identity-equals
+    type: line
+    level: 2
+    prompt: Confirm when the user typed yes
+    code: |
+      val input = readln()
+      if (input === "yes") {
+          confirm()
+      }
+    bug_line: 2
+    fix: if (input == "yes") {
+    why: === checks that both are the same object. A string read from input is a different object, so this fails.
+  - id: kotlin-data-class
+    type: choice
+    level: 2
+    prompt: Select everything a data class generates for you.
+    options:
+    - equals and hashCode based on its properties
+    - copy()
+    - A no-argument constructor
+    - It makes the class open
+    answers:
+    - A
+    - B
+    why: You also get toString and componentN functions. Data classes are final.
+  - id: kotlin-global-scope
+    type: line
+    level: 2
+    prompt: Load the user in a ViewModel, and stop when the screen is gone
+    code: |
+      GlobalScope.launch {
+          val user = repo.load()
+          _state.value = user
+      }
+    bug_line: 1
+    fix: viewModelScope.launch {
+    why: GlobalScope is never cancelled, so the work outlives the ViewModel and leaks it.
+  - id: kotlin-lateinit
+    type: choice
+    level: 3
+    prompt: When can you use lateinit?
+    options:
+    - On a var with a non-null, non-primitive type
+    - On a val
+    - On an Int
+    - On a nullable type
+    answers:
+    - A
+    why: Primitives and nullable types have their own way to say "not set yet", so lateinit is not allowed.
+  - id: kotlin-elvis
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      val x: Int? = null
+      println(x?.plus(1) ?: -1)
+    options:
+    - "-1"
+    - "1"
+    - "null"
+    - It throws
+    answers:
+    - A
+    why: "?. gives null when x is null, and ?: picks the fallback."
+  - id: kotlin-compose-remember
+    type: line
+    level: 2
+    prompt: Count taps on the button
+    code: |
+      @Composable
+      fun Counter() {
+          var n by mutableStateOf(0)
+          Button(onClick = { n++ }) { Text("$n") }
+      }
+    bug_line: 3
+    fix: var n by remember { mutableStateOf(0) }
+    why: Without remember the state is created again on every recomposition, so it goes back to 0.
+  - id: kotlin-dispatchers-io
+    type: choice
+    level: 2
+    prompt: What is Dispatchers.IO for?
+    options:
+    - Blocking work like files, databases and network calls
+    - Updating the UI
+    - Heavy math
+    - Running code once at startup
+    answers:
+    - A
+    why: Default is for CPU work and Main is for the UI. IO has a larger pool for threads that wait.
+  - id: kotlin-coroutine-scope-failure
+    type: choice
+    level: 3
+    prompt: Inside coroutineScope, one child coroutine throws. What happens?
+    options:
+    - The scope and its other children are cancelled and the error is rethrown
+    - Only that child stops
+    - The error is ignored
+    - The app always crashes
+    answers:
+    - A
+    why: That is structured concurrency. Use supervisorScope when one failure shouldn't cancel the others.
+  - id: kotlin-sorted-by
+    type: line
+    level: 2
+    prompt: Get the users sorted by age
+    code: |
+      fun byAge(users: MutableList<User>): List<User> {
+          val sorted = users.sortBy { it.age }
+          return sorted
+      }
+    bug_line: 2
+    fix: val sorted = users.sortedBy { it.age }
+    why: sortBy sorts a mutable list in place and returns Unit. sortedBy returns a new list.
+  - id: kotlin-list-of
+    type: choice
+    level: 1
+    prompt: What can you do with listOf(1, 2)?
+    options:
+    - Read it, but not add or remove items
+    - Add and remove items
+    - Only read the first item
+    - Nothing until you call build()
+    answers:
+    - A
+    why: List is read only. Use mutableListOf when you need to change it.
+  - id: kotlin-repeat-on-lifecycle
+    type: line
+    level: 3
+    prompt: Collect the state only while the screen is visible
+    code: |
+      override fun onViewCreated(view: View, state: Bundle?) {
+          lifecycleScope.launch {
+              viewModel.state.collect { render(it) }
+          }
+      }
+    bug_line: 3
+    fix: Wrap the collect in repeatOnLifecycle(Lifecycle.State.STARTED) { ... }
+    why: This keeps collecting while the app is in the background, which wastes work and can touch views that are gone.
+  - id: kotlin-extension-private
+    type: choice
+    level: 2
+    prompt: Can an extension function read private members of the class it extends?
+    options:
+    - No, it only sees the public API
+    - Yes, always
+    - Only in the same file
+    - Only for data classes
+    answers:
+    - A
+    why: An extension is a normal function that takes the object as a parameter. It isn't part of the class.
+  - id: kotlin-object
+    type: choice
+    level: 2
+    prompt: What is object Config { }?
+    options:
+    - A singleton, created the first time it is used
+    - A class you create with Config()
+    - An interface
+    - A new instance on every access
+    answers:
+    - A
+    why: An object declaration has exactly one instance, and its creation is thread safe.
+  - id: kotlin-first-empty
+    type: choice
+    level: 2
+    prompt: What happens when you call first() on an empty list?
+    options:
+    - It throws NoSuchElementException
+    - It returns null
+    - It returns 0
+    - It doesn't compile
+    answers:
+    - A
+    why: Use firstOrNull() when the list may be empty, then handle the null.
+  - id: kotlin-cold-flow
+    type: choice
+    level: 3
+    prompt: A Flow built with flow { } is collected by two screens. How many times does its code run?
+    options:
+    - Twice, once for each collector
+    - Once, and both screens share the values
+    - Once, and the second screen gets nothing
+    - It doesn't run until the screens are closed
+    answers:
+    - A
+    why: A cold flow starts fresh for each collector. Use stateIn or shareIn to share one run.
+  - id: kotlin-stateflow-equal
+    type: choice
+    level: 3
+    prompt: You set a StateFlow's value to one equal to the current value. What happens?
+    options:
+    - Collectors are not notified
+    - Collectors get the value again
+    - It throws an exception
+    - The flow completes
+    answers:
+    - A
+    why: StateFlow skips values equal to the current one. To fire the same event twice, use a SharedFlow.
+  - id: kotlin-data-class-copy
+    type: choice
+    level: 2
+    prompt: What does user.copy(name = "Ana") do?
+    options:
+    - Makes a new User with the new name and the same other fields
+    - Changes the name of user
+    - Makes an empty User named Ana
+    - Copies only the name field
+    answers:
+    - A
+    why: The original stays as it was. That is why data classes work well for immutable state.
+  - id: kotlin-compose-mutable-list
+    type: line
+    level: 3
+    prompt: Add a todo and show it on screen
+    code: |
+      @Composable
+      fun Todos() {
+          val items = remember { mutableListOf<String>() }
+          Button(onClick = { items.add("New") }) { Text("Add") }
+          items.forEach { Text(it) }
+      }
+    bug_line: 3
+    fix: val items = remember { mutableStateListOf<String>() }
+    why: Compose can't see changes to a plain MutableList, so the screen never updates. mutableStateListOf tells Compose to redraw.
+  - id: kotlin-sealed-when
+    type: choice
+    level: 2
+    prompt: Why make Result a sealed class?
+    options:
+    - A when over it can cover every case without an else
+    - It makes the class faster
+    - It stops the class from being used in other files
+    - It makes every subclass a singleton
+    answers:
+    - A
+    why: Add a new subclass and the compiler points at every when that forgot it.
+  - id: kotlin-int-division
+    type: choice
+    level: 1
+    prompt: What does this print?
+    code: |
+      println(7 / 2)
+    options:
+    - '3'
+    - '3.5'
+    - '4'
+    - It doesn't compile
+    answers:
+    - A
+    why: Dividing two Ints drops the fraction. Write 7 / 2.0 or 7.toDouble() / 2 for 3.5.
+  - id: kotlin-ignore-case
+    type: line
+    level: 1
+    prompt: Accept yes, Yes or YES
+    code: |
+      fun confirmed(input: String): Boolean {
+          val answer = input.trim()
+          return answer == "yes"
+      }
+      confirmed("YES")
+    bug_line: 3
+    fix: return answer.equals("yes", ignoreCase = true)
+    why: == compares strings exactly, so "YES" is not "yes". equals with ignoreCase skips the case difference.
+  Swift:
+  - id: swift-retain-cycle
+    type: choice
+    level: 3
+    prompt: This view controller is never freed. Why?
+    code: |
+      class FeedViewController: UIViewController {
+          var onUpdate: (() -> Void)?
+          override func viewDidLoad() {
+              onUpdate = { self.refresh() }
+          }
+      }
+    options:
+    - The closure captures self strongly, making a retain cycle
+    - Timers are always leaked
+    - Swift has no memory management
+    - print keeps self alive
+    answers:
+    - A
+    why: 'self owns the closure and the closure owns self. Capture weakly: { [weak self] in self?.refresh() }.'
+  - id: swift-force-unwrap
+    type: choice
+    level: 1
+    prompt: What happens when this runs?
+    code: |
+      let n = Int("abc")!
+    options:
+    - It crashes at runtime
+    - n is 0
+    - n is nil
+    - Compile error
+    answers:
+    - A
+    why: Int("abc") returns nil. ! on nil crashes. Use if let or guard let, or ?? for a default.
+  - id: swift-force-unwrap-int
+    type: line
+    level: 1
+    prompt: Read the age from a text field
+    code: |
+      @IBAction func save() {
+          let text = ageField.text ?? ""
+          let age = Int(text)!
+          profile.age = age
+      }
+    bug_line: 3
+    fix: guard let age = Int(text) else { return }
+    why: Int(text) is nil when the text isn't a number, and ! crashes the app.
+  - id: swift-let-var
+    type: choice
+    level: 1
+    prompt: What does let mean in Swift?
+    options:
+    - A constant that can't be reassigned
+    - A variable that can change
+    - An optional
+    - A lazy value
+    answers:
+    - A
+    why: For structs, let also stops you changing their properties.
+  - id: swift-struct-copy
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      struct Point { var x = 0 }
+      var a = Point()
+      var b = a
+      b.x = 5
+      print(a.x)
+    options:
+    - "0"
+    - "5"
+    - nil
+    - It does not compile
+    answers:
+    - A
+    why: Structs are values, so b is a copy. With a class both names would point at one object and it would print 5.
+  - id: swift-main-thread
+    type: line
+    level: 2
+    prompt: Show the result after the network call
+    code: |
+      func load() {
+          URLSession.shared.dataTask(with: url) { data, _, _ in
+              self.label.text = parse(data)
+          }.resume()
+      }
+    bug_line: 3
+    fix: DispatchQueue.main.async { self.label.text = parse(data) }
+    why: The callback runs on a background queue, and UIKit may only be used from the main thread.
+  - id: swift-weak-self
+    type: choice
+    level: 2
+    prompt: Inside a closure with [weak self], what type is self?
+    options:
+    - An optional
+    - The same as outside
+    - An implicitly unwrapped optional
+    - A copy
+    answers:
+    - A
+    why: The object may be gone when the closure runs. Use guard let self else { return }.
+  - id: swift-array-value
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      var items = [1, 2, 3]
+      let copy = items
+      items.append(4)
+      print(copy.count)
+    options:
+    - "3"
+    - "4"
+    - "0"
+    - It does not compile
+    answers:
+    - A
+    why: Arrays are values in Swift. copy keeps the old contents.
+  - id: swift-optional-bool
+    type: line
+    level: 2
+    prompt: Show the admin screen when the user is an admin
+    code: |
+      let user: User? = session.user
+      if user?.isAdmin {
+          showAdmin()
+      }
+    bug_line: 2
+    fix: if user?.isAdmin == true {
+    why: user?.isAdmin is a Bool?, and if needs a Bool, so this doesn't compile.
+  - id: swift-state
+    type: choice
+    level: 1
+    prompt: In SwiftUI, which property wrapper holds simple local state of a view?
+    options:
+    - "@State"
+    - "@Published"
+    - "@Environment"
+    - "@AppStorage"
+    answers:
+    - A
+    why: "@State is owned by the view. @Published goes inside an ObservableObject."
+  - id: swift-state-object
+    type: choice
+    level: 3
+    prompt: When do you use @StateObject instead of @ObservedObject?
+    options:
+    - When this view creates and owns the object
+    - When a parent passes the object in
+    - When the object is a struct
+    - Never, they are the same
+    answers:
+    - A
+    why: An @ObservedObject created in the view can be rebuilt on any redraw and lose its state.
+  - id: swift-async-let
+    type: line
+    level: 3
+    prompt: Load the user and the feed at the same time
+    code: |
+      func refresh() async {
+          let user = await api.user()
+          let feed = await api.feed()
+          show(user, feed)
+      }
+    bug_line: 2
+    fix: async let user = api.user() and async let feed = api.feed(), then await both
+    why: Each await waits for the call to finish, so the feed only starts after the user arrives.
+  - id: swift-guard-else
+    type: choice
+    level: 2
+    prompt: What must the else block of a guard do?
+    options:
+    - Leave the scope, for example with return or throw
+    - Nothing, it can be empty
+    - Print an error
+    - Set a default value
+    answers:
+    - A
+    why: The compiler checks this, which is how it knows the unwrapped value exists after the guard.
+  - id: swift-index-out-of-range
+    type: choice
+    level: 2
+    prompt: What happens when you read items[10] from an array of 3?
+    options:
+    - The app crashes
+    - It returns nil
+    - It returns the last item
+    - It does not compile
+    answers:
+    - A
+    why: Array subscripts aren't optional. Check indices first or use items.indices.contains(10).
+  - id: swift-switch-exhaustive
+    type: line
+    level: 2
+    prompt: Handle every status
+    code: |
+      enum Status { case active, banned, pending }
+      switch status {
+      case .active: show()
+      case .banned: hide()
+      }
+    bug_line: 5
+    fix: "Add case .pending: before the closing brace"
+    why: A Swift switch must cover every case, so this doesn't compile.
+  - id: swift-defer
+    type: choice
+    level: 2
+    prompt: When does a defer block run?
+    options:
+    - When the current scope exits, however it exits
+    - Right away
+    - On the next run loop
+    - Only when an error is thrown
+    answers:
+    - A
+    why: It is a good place to close files or unlock, so every return path cleans up.
+  - id: swift-actor-await
+    type: choice
+    level: 3
+    prompt: Why do you need await to call a method on an actor from outside it?
+    options:
+    - The call may wait for the actor to finish other work first
+    - Actors always run on the main thread
+    - The method is always slow
+    - Actors can't return values
+    answers:
+    - A
+    why: An actor runs one task at a time to protect its state, so callers may have to wait their turn.
+  - id: swift-nil-coalescing
+    type: choice
+    level: 1
+    prompt: What does name ?? "Guest" give you?
+    options:
+    - name if it has a value, otherwise "Guest"
+    - "\"Guest\" always"
+    - A Bool
+    - It crashes when name is nil
+    answers:
+    - A
+    why: "?? unwraps the optional with a fallback."
+  - id: swift-optional-chaining-type
+    type: choice
+    level: 1
+    prompt: name is a String. What is the type of user?.name?
+    options:
+    - String?
+    - String
+    - Any
+    - It doesn't compile
+    answers:
+    - A
+    why: If user is nil, the whole chain is nil, so the result is always optional.
+  - id: swift-if-let
+    type: line
+    level: 1
+    prompt: Greet the user only when a name was entered
+    code: |
+      func greet(_ name: String?) {
+          if name != nil {
+              print("Hi, " + name)
+          }
+      }
+    bug_line: 2
+    fix: if let name {
+    why: Checking for nil doesn't unwrap the value, so name is still optional and the + doesn't compile. if let gives you the unwrapped String.
+  - id: swift-class-reference
+    type: choice
+    level: 2
+    prompt: What does this print?
+    code: |
+      class Box { var n = 1 }
+      let a = Box()
+      let b = a
+      b.n = 2
+      print(a.n)
+    options:
+    - '2'
+    - '1'
+    - It doesn't compile
+    - It crashes
+    answers:
+    - A
+    why: Classes are reference types, so a and b point at the same Box. A struct would be copied, and a.n would stay 1.
+  - id: swift-mutating
+    type: line
+    level: 2
+    prompt: Add one to the counter
+    code: |
+      struct Counter {
+          var count = 0
+          func increment() {
+              count += 1
+          }
+      }
+    bug_line: 3
+    fix: mutating func increment() {
+    why: A struct method can't change its own properties unless it is marked mutating, so this doesn't compile.
+  - id: swift-main-actor
+    type: choice
+    level: 3
+    prompt: How do you make sure a view model always updates the UI on the main thread?
+    options:
+    - Mark the class @MainActor
+    - Mark the class final
+    - Call every method from a Task
+    - Use a struct instead of a class
+    answers:
+    - A
+    why: The compiler then makes sure every call into the view model happens on the main thread, and flags the ones that don't.
+  - id: swift-task-modifier
+    type: choice
+    level: 2
+    prompt: In SwiftUI, which modifier starts async work when a view appears and cancels it when the view goes away?
+    options:
+    - .task { }
+    - .onAppear { Task { } }
+    - .onChange { }
+    - .refreshable { }
+    answers:
+    - A
+    why: A Task started in onAppear keeps running after the view is gone. .task ties the work to the view's life.
+  - id: swift-snake-case-keys
+    type: line
+    level: 3
+    prompt: Decode user_name from the JSON into userName
+    code: |
+      struct User: Codable {
+          let id: Int
+          let userName: String
+      }
+      let decoder = JSONDecoder()
+      let user = try decoder.decode(User.self, from: data)
+    bug_line: 5
+    fix: let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
+    why: By default the JSON key must match the property name exactly, so decoding fails with keyNotFound. The strategy maps user_name to userName.
+  - id: swift-unowned-crash
+    type: choice
+    level: 3
+    prompt: What happens when a closure with [unowned self] runs after self is freed?
+    options:
+    - The app crashes
+    - self is nil and the closure does nothing
+    - self is kept alive until the closure ends
+    - It doesn't compile
+    answers:
+    - A
+    why: unowned assumes self is always there. Use [weak self] when the closure can outlive the object.

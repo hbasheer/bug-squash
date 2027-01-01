@@ -1,0 +1,1468 @@
+field: Frontend
+topics:
+  JavaScript:
+  - id: javascript-line-1
+    type: line
+    level: 1
+    prompt: Add up the price of every item
+    code: |
+      function total(items) {
+        let sum = 0;
+        for (let i = 0; i <= items.length; i++) {
+          sum += items[i].price;
+        }
+        return sum;
+      }
+    bug_line: 3
+    fix: for (let i = 0; i < items.length; i++) {
+    why: Off by one. With <= the loop runs once past the end, items[i] is undefined, and .price throws.
+  - id: javascript-line-2
+    type: line
+    level: 1
+    prompt: Return true only for admins
+    code: |
+      function isAdmin(user) {
+        if (user.role = "admin") {
+          return true;
+        }
+        return false;
+      }
+    bug_line: 2
+    fix: if (user.role === "admin") {
+    why: A single = assigns instead of compares. Every user becomes an admin, and the check always passes.
+  - id: javascript-line-3
+    type: line
+    level: 2
+    prompt: Load a user, then show their name
+    code: |
+      async function showName(id) {
+        const res = fetch(`/api/users/${id}`);
+        const user = await res.json();
+        render(user.name);
+      }
+    bug_line: 2
+    fix: const res = await fetch(`/api/users/${id}`);
+    why: fetch returns a Promise. Without await, res is the Promise itself, and res.json is not a function.
+  - id: javascript-line-4
+    type: line
+    level: 2
+    prompt: Log 0, 1, 2 after a short delay
+    code: |
+      for (var i = 0; i < 3; i++) {
+        setTimeout(() => {
+          console.log(i);
+        }, 100);
+      }
+    bug_line: 1
+    fix: for (let i = 0; i < 3; i++) {
+    why: var gives one shared i for the whole loop. By the time the timers fire it is 3, so this logs 3, 3, 3. let gives each round its own i.
+  - id: javascript-line-5
+    type: line
+    level: 2
+    prompt: Sort a copy and keep the original order
+    code: |
+      const original = [3, 1, 2];
+      const sorted = original;
+      sorted.sort();
+      console.log(original); // expect [3, 1, 2]
+    bug_line: 2
+    fix: const sorted = [...original];
+    why: Assigning an array copies the reference, not the array. sort() changes it in place, so original is sorted too.
+  - id: javascript-line-6
+    type: line
+    level: 2
+    prompt: Turn strings into numbers
+    code: |
+      const input = ["10", "20", "30"];
+      const nums = input.map(parseInt);
+      const sum = nums.reduce((a, b) => a + b, 0);
+      console.log(nums); // expect [10, 20, 30]
+    bug_line: 2
+    fix: const nums = input.map(Number);
+    why: map passes (value, index). parseInt treats the index as the radix, so you get [10, NaN, NaN].
+  - id: javascript-line-7
+    type: line
+    level: 3
+    prompt: Return false if any item is out of stock
+    code: |
+      function allInStock(items) {
+        items.forEach(item => {
+          if (item.qty === 0) return false;
+        });
+        return true;
+      }
+    bug_line: 3
+    fix: return items.every(item => item.qty > 0);
+    why: return inside forEach only exits that one callback. The outer function always returns true. every() stops and returns false.
+  - id: javascript-line-8
+    type: line
+    level: 3
+    prompt: Sort users youngest first
+    code: |
+      const users = [{ age: 30 }, { age: 9 }, { age: 21 }];
+      users.sort((a, b) => a.age > b.age);
+      const ages = users.map((u) => u.age);
+      console.log(ages); // expect [9, 21, 30]
+    bug_line: 2
+    fix: users.sort((a, b) => a.age - b.age);
+    why: The comparator must return a number (negative, zero, positive). A boolean only gives 1 or 0, so the order is not reliable.
+  - id: javascript-line-9
+    type: line
+    level: 3
+    prompt: Change my settings, leave the defaults alone
+    code: |
+      const defaults = { theme: { dark: false } };
+      const mine = { ...defaults };
+      mine.theme.dark = true;
+      console.log(defaults.theme.dark); // expect false
+    bug_line: 2
+    fix: const mine = structuredClone(defaults);
+    why: Spread is a shallow copy. mine.theme and defaults.theme are the same object, so changing one changes both.
+  - id: javascript-line-10
+    type: line
+    level: 3
+    prompt: Print the day of the month for Oct 25
+    code: |
+      const d = new Date("2026-10-25");
+      const month = d.getUTCMonth() + 1;
+      const year = d.getUTCFullYear();
+      console.log(d.getDate()); // expect 25
+    bug_line: 4
+    fix: console.log(d.getUTCDate());
+    why: A date-only string is parsed as midnight UTC. getDate() uses local time, so anywhere west of UTC prints 24.
+  - id: javascript-line-11
+    type: line
+    level: 3
+    prompt: Celebrate when the total is exactly 0.30
+    code: |
+      const prices = [0.1, 0.2];
+      const total = prices.reduce((a, b) => a + b, 0);
+      if (total === 0.3) {
+        console.log("Exact!");
+      }
+    bug_line: 3
+    fix: 'keep money in cents: [10, 20] and compare total === 30'
+    why: 0.1 + 0.2 is 0.30000000000000004 in floating point. Never compare money as floats. Store whole cents.
+  - id: js-typeof-nan
+    type: choice
+    level: 1
+    prompt: What does this log?
+    code: |
+      console.log(typeof NaN);
+    options:
+    - '"number"'
+    - '"NaN"'
+    - '"undefined"'
+    - '"object"'
+    answers:
+    - A
+    why: NaN is a special value of the number type. Check for it with Number.isNaN().
+  - id: js-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement that is WRONG.
+    options:
+    - const makes an object immutable
+    - == converts types before comparing
+    - Arrow functions do not have their own this
+    - sort() orders numbers numerically by default
+    answers:
+    - A
+    - D
+    why: const only stops reassignment, you can still change the object. sort() compares as strings unless you pass a compare function.
+  - id: js-remove-listener
+    type: line
+    level: 2
+    prompt: Stop listening for clicks on cleanup
+    code: |
+      function mount(button) {
+        button.addEventListener("click", () => save());
+        return () => {
+          button.removeEventListener("click", () => save());
+        };
+      }
+    bug_line: 4
+    fix: const onClick = () => save(); /* add and remove onClick */
+    why: Each arrow function is a new object, so remove gets a different function and does nothing. Keep one reference and pass it to both.
+  - id: js-empty-array-plus
+    type: choice
+    level: 2
+    prompt: What does this log?
+    code: |
+      console.log([] + []);
+    options:
+    - An empty string
+    - "[]"
+    - "0"
+    - undefined
+    answers:
+    - A
+    why: + turns both arrays into strings, and an empty array becomes "". Two empty strings join to "".
+  - id: js-index-of-zero
+    type: line
+    level: 1
+    prompt: Show the admin panel when the list has "admin"
+    code: |
+      const roles = ["admin", "editor"];
+      if (roles.indexOf("admin")) {
+        showAdminPanel();
+      }
+    bug_line: 2
+    fix: if (roles.includes("admin")) {
+    why: indexOf returns 0 for the first item, and 0 is falsy. It returns -1, which is truthy, when the item is missing.
+  - id: js-spread-copy
+    type: choice
+    level: 2
+    prompt: What does this log?
+    code: |
+      const a = { n: 1 };
+      const b = { ...a };
+      b.n = 2;
+      console.log(a.n);
+    options:
+    - "1"
+    - "2"
+    - undefined
+    - It throws
+    answers:
+    - A
+    why: Spread makes a shallow copy, so changing b.n leaves a alone. Nested objects would still be shared.
+  - id: js-foreach-async
+    type: line
+    level: 2
+    prompt: Log "all done" after every upload finishes
+    code: |
+      async function uploadAll(files) {
+        files.forEach(async (f) => await upload(f));
+        console.log("all done");
+      }
+    bug_line: 2
+    fix: await Promise.all(files.map((f) => upload(f)));
+    why: forEach ignores the promises its callback returns, so "all done" logs before any upload finishes.
+  - id: js-typeof-null
+    type: choice
+    level: 2
+    prompt: What does this log?
+    code: |
+      console.log(typeof null);
+    options:
+    - "\"object\""
+    - "\"null\""
+    - "\"undefined\""
+    - "\"number\""
+    answers:
+    - A
+    why: A bug from the first version of JavaScript that can't be fixed now. Check for null with === null.
+  - id: js-or-vs-nullish
+    type: line
+    level: 2
+    prompt: Use 20 items per page unless a size is given. 0 is allowed.
+    code: |
+      function list(opts) {
+        const size = opts.size || 20;
+        return fetchItems(size);
+      }
+    bug_line: 2
+    fix: const size = opts.size ?? 20;
+    why: "|| also replaces 0. ?? only replaces null and undefined."
+  - id: js-lost-this
+    type: choice
+    level: 3
+    prompt: This runs in an ES module. What happens?
+    code: |
+      const counter = {
+        n: 0,
+        inc() { this.n++; },
+      };
+      const inc = counter.inc;
+      inc();
+    options:
+    - It throws a TypeError
+    - counter.n becomes 1
+    - Nothing happens
+    - counter.n becomes NaN
+    answers:
+    - A
+    why: Taking the method off the object loses this, and in strict mode it is undefined. Use counter.inc.bind(counter).
+  - id: js-input-is-string
+    type: line
+    level: 1
+    prompt: Warn when the quantity field is 0
+    code: |
+      const qty = document.querySelector("#qty").value;
+      if (qty === 0) {
+        showEmptyWarning();
+      }
+    bug_line: 2
+    fix: if (Number(qty) === 0) {
+    why: Input values are always strings, and "0" === 0 is false.
+  - id: js-falsy-values
+    type: choice
+    level: 2
+    prompt: Select every falsy value.
+    options:
+    - "0"
+    - "\"0\""
+    - NaN
+    - "[]"
+    answers:
+    - A
+    - C
+    why: A non-empty string like "0" is truthy, and so is every array, even an empty one.
+  - id: js-json-deep-copy
+    type: line
+    level: 3
+    prompt: Deep copy an event that has a Date in it
+    code: |
+      const event = { title: "Launch", date: new Date() };
+      const copy = JSON.parse(JSON.stringify(event));
+      copy.title = "Launch (copy)";
+      console.log(copy.date.getTime());
+    bug_line: 2
+    fix: const copy = structuredClone(event);
+    why: JSON turns the Date into a string, so copy.date.getTime is not a function. structuredClone keeps Dates, Maps and Sets.
+  - id: js-const
+    type: choice
+    level: 1
+    prompt: Which keyword declares a variable that can't be reassigned?
+    options:
+    - const
+    - let
+    - var
+    - static
+    answers:
+    - A
+    why: const blocks reassignment. The object it points at can still change.
+  - id: js-plus-vs-times
+    type: choice
+    level: 2
+    prompt: What does this log?
+    code: |
+      console.log("5" * "2", "5" + 2);
+    options:
+    - 10 52
+    - 52 7
+    - 10 7
+    - NaN 52
+    answers:
+    - A
+    why: "* turns strings into numbers. + with a string joins text instead."
+  - id: js-last-item
+    type: line
+    level: 1
+    prompt: Get the last item
+    code: |
+      function lastItem(items) {
+        if (items.length === 0) return null;
+        return items[items.length];
+      }
+    bug_line: 3
+    fix: return items.at(-1);
+    why: Indexes stop at length - 1, so items[items.length] is undefined.
+  - id: js-object-identity
+    type: choice
+    level: 1
+    prompt: What does this log?
+    code: |
+      console.log({} === {});
+    options:
+    - 'false'
+    - 'true'
+    - undefined
+    - It throws
+    answers:
+    - A
+    why: Objects are compared by reference, and these are two different objects. Compare the fields you care about instead.
+  - id: js-promise-all-reject
+    type: choice
+    level: 2
+    prompt: Promise.all gets 3 requests, and one rejects. What happens?
+    options:
+    - It rejects right away with that error
+    - It resolves with the 2 that worked
+    - It waits, then resolves with an error in that slot
+    - It retries the failed one
+    answers:
+    - A
+    why: One failure rejects the whole thing, though the other requests still run. Use Promise.allSettled to get every result.
+  - id: js-await-in-loop
+    type: line
+    level: 3
+    prompt: Fetch all users at the same time
+    code: |
+      async function loadAll(ids) {
+        const users = [];
+        for (const id of ids) {
+          users.push(await getUser(id));
+        }
+        return users;
+      }
+    bug_line: 4
+    fix: return Promise.all(ids.map(id => getUser(id)));
+    why: await inside the loop waits for each request before starting the next. Start them all, then wait once.
+  - id: js-let-before-declare
+    type: choice
+    level: 2
+    prompt: What happens?
+    code: |
+      console.log(x);
+      let x = 1;
+    options:
+    - ReferenceError
+    - It logs undefined
+    - It logs 1
+    - It logs null
+    answers:
+    - A
+    why: let and const can't be used before their line runs. var would log undefined, which hides the mistake.
+  - id: js-optional-chaining
+    type: line
+    level: 1
+    prompt: Show the city, or nothing when the user has no address
+    code: |
+      function city(user) {
+        const name = user.address.city;
+        return name ?? "";
+      }
+      render(city({ name: "Ana" }));
+    bug_line: 2
+    fix: const name = user.address?.city;
+    why: user.address is undefined, and reading .city from undefined throws a TypeError. ?. stops and gives undefined.
+  - id: js-replace-first-only
+    type: line
+    level: 2
+    prompt: Turn every dash into a space
+    code: |
+      function label(slug) {
+        const text = slug.replace("-", " ");
+        return text[0].toUpperCase() + text.slice(1);
+      }
+      label("big-red-button");
+    bug_line: 2
+    fix: const text = slug.replaceAll("-", " ");
+    why: replace with a string changes only the first match, giving "Big red-button". replaceAll changes every one.
+  - id: js-event-loop-order
+    type: choice
+    level: 3
+    prompt: What does this log?
+    code: |
+      setTimeout(() => console.log("timeout"), 0);
+      Promise.resolve().then(() => console.log("promise"));
+      console.log("sync");
+    options:
+    - sync, promise, timeout
+    - timeout, promise, sync
+    - sync, timeout, promise
+    - promise, sync, timeout
+    answers:
+    - A
+    why: Plain code runs first. Promise callbacks run as soon as it finishes, and timers wait for the next turn of the event loop.
+  - id: js-localstorage-object
+    type: line
+    level: 2
+    prompt: Save the cart and read it back later
+    code: |
+      function saveCart(cart) {
+        localStorage.setItem("cart", cart);
+      }
+      function loadCart() {
+        return JSON.parse(localStorage.getItem("cart"));
+      }
+    bug_line: 2
+    fix: localStorage.setItem("cart", JSON.stringify(cart));
+    why: localStorage only stores strings. The object is saved as "[object Object]", and JSON.parse throws on it.
+  TypeScript:
+  - id: ts-optional
+    type: choice
+    level: 2
+    prompt: With strict mode on, what happens?
+    code: |
+      type User = { name: string; age?: number };
+      const u: User = { name: "Ada" };
+      const next = u.age + 1;
+    options:
+    - 'Compile error: ''u.age'' is possibly ''undefined'''
+    - It compiles and next is NaN
+    - next is 1
+    - It compiles with no issues
+    answers:
+    - A
+    why: age is optional, so its type is number | undefined. Strict null checks make you handle undefined first, for example (u.age ?? 0) + 1.
+  - id: ts-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement that is WRONG.
+    options:
+    - Types are erased at runtime
+    - An as cast checks the value at runtime
+    - any turns off type checking for that value
+    - You can check an interface with instanceof
+    answers:
+    - B
+    - D
+    why: as only tells the compiler to trust you. Interfaces do not exist at runtime, so instanceof cannot see them. Validate data at the edge, for example with zod.
+  - id: ts-union
+    type: choice
+    level: 1
+    prompt: What can id hold?
+    code: |
+      let id: string | number;
+    options:
+    - A string or a number
+    - A string and a number at once
+    - Only strings
+    - Any value
+    answers:
+    - A
+    why: A union type accepts any one of its members.
+  - id: ts-non-null-bang
+    type: line
+    level: 2
+    prompt: Show the name, or "guest" when there is no user
+    code: |
+      interface User { name: string }
+
+      function name(user?: User): string {
+        return user!.name;
+      }
+    bug_line: 4
+    fix: return user?.name ?? "guest";
+    why: "! only silences the compiler. When user is undefined this still throws at runtime."
+  - id: ts-as-runtime
+    type: choice
+    level: 2
+    prompt: What does value as User do when the code runs?
+    options:
+    - Nothing, it only changes the type the compiler sees
+    - It converts the value into a User
+    - It checks the value and throws if it isn't a User
+    - It copies the value
+    answers:
+    - A
+    why: Types are erased at runtime. A wrong as is a lie the compiler believes.
+  - id: ts-narrow-union
+    type: line
+    level: 2
+    prompt: Upper-case strings and turn numbers into text
+    code: |
+      function shout(v: string | number) {
+        return v.toUpperCase();
+      }
+      shout("hi");
+      shout(42);
+    bug_line: 2
+    fix: "return typeof v === \"string\" ? v.toUpperCase() : String(v);"
+    why: toUpperCase doesn't exist on number, so this does not compile. Narrow with typeof first.
+  - id: ts-declaration-merging
+    type: choice
+    level: 2
+    prompt: Which one can be declared again to add more fields?
+    options:
+    - interface
+    - type alias
+    - Both
+    - Neither
+    answers:
+    - A
+    why: Interfaces with the same name merge. Declaring the same type alias twice is an error.
+  - id: ts-array-inference
+    type: choice
+    level: 3
+    prompt: What type does TypeScript infer for x?
+    code: |
+      const x = [1, "a"];
+    options:
+    - (string | number)[]
+    - "[number, string]"
+    - any[]
+    - unknown[]
+    answers:
+    - A
+    why: Array literals are inferred as arrays of the union. Add as const to get the readonly tuple.
+  - id: ts-exhaustive
+    type: choice
+    level: 3
+    prompt: You add a new kind to a union. How do you make the compiler flag every switch that forgets it?
+    options:
+    - In default, assign the value to a variable of type never
+    - Type the value as any
+    - Add // @ts-ignore above the switch
+    - Use string constants
+    answers:
+    - A
+    why: If a case is missing, the value in default is not never, so the assignment fails to compile.
+  - id: ts-unknown
+    type: choice
+    level: 2
+    prompt: Which type forces you to check a value before using it?
+    options:
+    - unknown
+    - any
+    - never
+    - object
+    answers:
+    - A
+    why: You can do anything with any, which turns off checking. unknown allows nothing until you narrow it.
+  - id: ts-generic-constraint
+    type: line
+    level: 2
+    prompt: Find an item by its id
+    code: |
+      function byId<T>(items: T[], id: string) {
+        return items.find((i) => i.id === id);
+      }
+      const u = byId(users, "42");
+    bug_line: 1
+    fix: "function byId<T extends { id: string }>(items: T[], id: string) {"
+    why: T could be any type, so the compiler doesn't know it has an id. extends adds that promise.
+  - id: ts-partial
+    type: choice
+    level: 2
+    prompt: What does Partial<User> mean?
+    options:
+    - Every property of User becomes optional
+    - Some properties are removed
+    - Every property becomes read only
+    - Every property can be null
+    answers:
+    - A
+    why: Partial is handy for update payloads. Required does the opposite.
+  - id: ts-json-parse
+    type: choice
+    level: 3
+    prompt: JSON.parse returns any. What is the safest way to use the result as a User?
+    options:
+    - Check it at runtime, for example with a zod schema, then use it
+    - Write JSON.parse(text) as User
+    - 'Annotate it: const u: User = JSON.parse(text)'
+    - Add ! after the call
+    answers:
+    - A
+    why: The other options only make the compiler trust you. Bad data from the network still gets through.
+  - id: ts-input-value
+    type: line
+    level: 1
+    prompt: Read the quantity as a number
+    code: |
+      const input = document.querySelector("input")!;
+      const qty: number = input.value;
+      const price = 9.99;
+      console.log(qty * price);
+    bug_line: 2
+    fix: const qty = Number(input.value);
+    why: input.value is a string, so this does not compile. Number() converts it.
+  - id: ts-readonly
+    type: choice
+    level: 2
+    prompt: What happens?
+    code: |
+      const cfg: Readonly<Config> = load();
+      cfg.port = 80;
+    options:
+    - It does not compile
+    - port becomes 80
+    - It throws at runtime
+    - port becomes undefined
+    answers:
+    - A
+    why: Readonly is checked by the compiler only. Use Object.freeze when you need it enforced at runtime.
+  - id: ts-strict-null
+    type: choice
+    level: 2
+    prompt: With strictNullChecks on, select every line that does not compile.
+    options:
+    - "let s: string = null;"
+    - "let s: string | null = null;"
+    - "let n: number = undefined;"
+    - "let u: undefined = undefined;"
+    answers:
+    - A
+    - C
+    why: With strict null checks, null and undefined are only allowed when the type says so.
+  - id: ts-async-return
+    type: line
+    level: 2
+    prompt: Load a user from the API
+    code: |
+      async function getUser(id: string): User {
+        const res = await fetch(`/users/${id}`);
+        return res.json();
+      }
+    bug_line: 1
+    fix: "async function getUser(id: string): Promise<User> {"
+    why: An async function always returns a Promise, so the return type must be Promise<User>.
+  - id: ts-optional-property
+    type: choice
+    level: 1
+    prompt: 'What does the ? in name?: string mean?'
+    options:
+    - The property may be missing, so its type is string | undefined
+    - The property may be null
+    - The property can't change
+    - The property is private
+    answers:
+    - A
+    why: Check for undefined before you use it, or give it a default with ??.
+  - id: ts-keyof
+    type: choice
+    level: 2
+    prompt: What type is keyof User?
+    code: |
+      interface User { id: number; name: string }
+      type K = keyof User;
+    options:
+    - '"id" | "name"'
+    - number | string
+    - string
+    - User
+    answers:
+    - A
+    why: keyof gives a union of the property names. It is handy for functions that take a field name, like sortBy(users, "name").
+  - id: ts-type-predicate
+    type: line
+    level: 3
+    prompt: Tell TypeScript the value is a User after the check
+    code: |
+      function isUser(x: unknown): boolean {
+        return typeof x === "object" && x !== null && "id" in x;
+      }
+      if (isUser(data)) {
+        console.log(data.id);
+      }
+    bug_line: 1
+    fix: 'function isUser(x: unknown): x is User {'
+    why: A boolean return doesn't narrow anything, so data is still unknown. The x is User return type tells the compiler what the check proves.
+  - id: ts-unchecked-index
+    type: choice
+    level: 3
+    prompt: With noUncheckedIndexedAccess on, what type is scores["ana"]?
+    code: |
+      const scores: Record<string, number> = {};
+      const s = scores["ana"];
+    options:
+    - number | undefined
+    - number
+    - any
+    - unknown
+    answers:
+    - A
+    why: Any key may be missing, so the option makes you handle undefined. Without it, TypeScript says number and lets the bug through.
+  - id: ts-satisfies
+    type: choice
+    level: 3
+    prompt: What does satisfies do here?
+    code: |
+      const routes = {
+        home: "/",
+        user: "/users/:id",
+      } satisfies Record<string, string>;
+    options:
+    - Checks the object matches the type but keeps the exact keys it has
+    - Changes the type of routes to Record<string, string>
+    - Converts the values at run time
+    - Makes the object read-only
+    answers:
+    - A
+    why: routes.home still autocompletes, and routes.typo is still an error. With a type annotation, any string key would be allowed.
+  - id: ts-types-erased
+    type: choice
+    level: 1
+    prompt: Does TypeScript check types while your code runs in the browser?
+    options:
+    - No. Types are removed when the code is compiled to JavaScript
+    - Yes, on every function call
+    - Yes, but only in development
+    - Only for classes
+    answers:
+    - A
+    why: Data from an API or a form isn't checked by the compiler. Validate it at run time, for example with a schema library.
+  - id: ts-optional-callback
+    type: line
+    level: 1
+    prompt: Call onDone only when it was passed
+    code: |
+      type Props = { onDone?: () => void };
+      function finish(props: Props) {
+        save();
+        props.onDone();
+      }
+    bug_line: 4
+    fix: props.onDone?.();
+    why: onDone may be undefined, so strict mode rejects the call. ?.() calls it only when it is there.
+  - id: ts-literal-widening
+    type: choice
+    level: 2
+    prompt: What type does TypeScript infer for method?
+    code: |
+      let method = "GET";
+    options:
+    - string
+    - '"GET"'
+    - any
+    - unknown
+    answers:
+    - A
+    why: let can be reassigned, so the type widens to string. const method = "GET" keeps the literal type "GET".
+  React:
+  - id: react-stale-state
+    type: choice
+    level: 2
+    prompt: The count starts at 0. What does one click show?
+    code: |
+      const [count, setCount] = useState(0);
+      const addTwo = () => {
+        setCount(count + 1);
+        setCount(count + 1);
+      };
+    options:
+    - '1'
+    - '2'
+    - '0'
+    - It throws
+    answers:
+    - A
+    why: 'Both calls read the same count from this render, so both set 1. Use the updater form: setCount(c => c + 1).'
+  - id: react-effect-deps
+    type: line
+    level: 2
+    prompt: Load the profile when the id changes
+    code: |
+      function Profile({ id }) {
+        const [user, setUser] = useState(null);
+        useEffect(() => {
+          fetchUser(id).then(setUser);
+        });
+        return <h1>{user?.name}</h1>;
+      }
+    bug_line: 5
+    fix: '}, [id]);'
+    why: With no dependency array the effect runs after every render. setUser causes a render, which fetches again, forever.
+  - id: react-index-key
+    type: choice
+    level: 3
+    prompt: Items can be reordered. What goes wrong with key={index}?
+    options:
+    - Input state sticks to the position, so it ends up on the wrong item
+    - React refuses to render
+    - Nothing, index keys are best practice
+    - Keys are only used in development
+    answers:
+    - A
+    why: React matches elements by key. When order changes the index stays the same, so state and DOM get reused for a different item. Use a stable id.
+  - id: react-missing-key
+    type: line
+    level: 1
+    prompt: Render the todo list
+    code: |
+      function TodoList({ todos }) {
+        return (
+          <ul>
+            {todos.map((t) => <Todo todo={t} />)}
+          </ul>
+        );
+      }
+    bug_line: 4
+    fix: "{todos.map((t) => <Todo key={t.id} todo={t} />)}"
+    why: Without a key React warns and can't tell rows apart when the list changes.
+  - id: react-mutate-state
+    type: line
+    level: 2
+    prompt: Update the name in the form state
+    code: |
+      const [form, setForm] = useState({ name: "" });
+      function setName(name) {
+        form.name = name;
+        setForm(form);
+      }
+    bug_line: 3
+    fix: setForm({ ...form, name });
+    why: The object is the same one, so React sees no change and may skip the render. Always pass a new object.
+  - id: react-effect-empty-deps
+    type: choice
+    level: 1
+    prompt: When does useEffect(fn, []) run in production?
+    options:
+    - Once, after the first render
+    - Before every render
+    - After every render
+    - Never
+    answers:
+    - A
+    why: An empty list means no dependency ever changes. In development Strict Mode runs it twice to catch missing cleanup.
+  - id: react-interval-cleanup
+    type: line
+    level: 2
+    prompt: Tick every second and stop when the component goes away
+    code: |
+      useEffect(() => {
+        const id = setInterval(tick, 1000);
+        clearInterval(id);
+      }, []);
+    bug_line: 3
+    fix: return () => clearInterval(id);
+    why: This stops the timer right away. Cleanup has to be a function you return from the effect.
+  - id: react-zero-renders
+    type: choice
+    level: 2
+    prompt: items is empty. What shows on screen?
+    code: |
+      <p>{items.length && "You have items"}</p>
+    options:
+    - "0"
+    - Nothing
+    - You have items
+    - "false"
+    answers:
+    - A
+    why: "&& returns 0, and React renders numbers. Use items.length > 0 instead."
+  - id: react-handler-called
+    type: line
+    level: 1
+    prompt: Save when the button is clicked
+    code: |
+      function Toolbar({ onSave }) {
+        return (
+          <div className="toolbar">
+            <button onClick={onSave()}>Save</button>
+          </div>
+        );
+      }
+    bug_line: 4
+    fix: <button onClick={onSave}>Save</button>
+    why: onSave() runs during every render and passes its return value as the click handler.
+  - id: react-rules-of-hooks
+    type: choice
+    level: 2
+    prompt: Select every rule of hooks.
+    options:
+    - Call hooks at the top level of the component
+    - A hook inside an if is fine when the condition rarely changes
+    - Call hooks only from components or custom hooks
+    - A hook inside a loop is fine when the length is fixed
+    answers:
+    - A
+    - C
+    why: React matches hooks by call order. Conditions and loops can change that order between renders.
+  - id: react-stale-response
+    type: line
+    level: 3
+    prompt: Show the user for the current id, even when the id changes quickly
+    code: |
+      function Profile({ id }) {
+        const [user, setUser] = useState(null);
+        useEffect(() => {
+          fetchUser(id).then(setUser);
+        }, [id]);
+        return <Card user={user} />;
+      }
+    bug_line: 4
+    fix: Ignore stale responses with a flag that the cleanup sets, or an AbortController
+    why: A slow response for an old id can arrive last and overwrite the right user.
+  - id: react-use-callback
+    type: choice
+    level: 2
+    prompt: What does useCallback(fn, deps) give you?
+    options:
+    - The same function on every render until deps change
+    - The result of calling fn
+    - A function that runs only once
+    - A function that runs after render
+    answers:
+    - A
+    why: It keeps the function's identity stable, which matters for memo children and effect dependencies.
+  - id: react-class-name
+    type: line
+    level: 1
+    prompt: Style the card
+    code: |
+      function Card({ title }) {
+        return (
+          <div class="card">{title}</div>
+        );
+      }
+    bug_line: 3
+    fix: <div className="card">{title}</div>
+    why: JSX uses className because class is a JavaScript keyword. React warns about class.
+  - id: react-controlled-input
+    type: choice
+    level: 2
+    prompt: Typing in <input value={name} /> does nothing. Why?
+    options:
+    - value is set without an onChange to update name
+    - The input needs a key
+    - name is a const
+    - Inputs need a ref
+    answers:
+    - A
+    why: A controlled input always shows its value. Without onChange nothing ever changes it.
+  - id: react-derived-state
+    type: line
+    level: 2
+    prompt: Show how many items there are
+    code: |
+      const [items, setItems] = useState([]);
+      const [count, setCount] = useState(0);
+      useEffect(() => setCount(items.length), [items]);
+      return <Badge count={count} />;
+    bug_line: 3
+    fix: const count = items.length;
+    why: Copying a derived value into state renders twice and can get out of sync. Work it out during render.
+  - id: react-memo-props
+    type: choice
+    level: 3
+    prompt: The parent renders again. Which child skips its render?
+    options:
+    - A React.memo child whose props are all === to last time
+    - "A React.memo child that gets style={{ color: \"red\" }}"
+    - A normal child with the same props
+    - Any child with a key
+    answers:
+    - A
+    why: memo compares props with ===. An inline object is new on every render, so it never matches.
+  - id: react-props
+    type: choice
+    level: 1
+    prompt: How does a parent pass data to a child component?
+    options:
+    - Props
+    - The child's state
+    - A ref
+    - Only through context
+    answers:
+    - A
+    why: Props flow down from parent to child. Context is for values many levels need.
+  - id: react-ref-during-render
+    type: line
+    level: 2
+    prompt: Focus the input when the component appears
+    code: |
+      function Search() {
+        const inputRef = useRef(null);
+        inputRef.current.focus();
+        return <input ref={inputRef} />;
+      }
+    bug_line: 3
+    fix: useEffect(() => inputRef.current.focus(), []);
+    why: During the first render the ref is still null. React sets it after the DOM is created.
+  - id: react-state-replace
+    type: line
+    level: 2
+    prompt: Update the email and keep the name
+    code: |
+      const [form, setForm] = useState({ name: "", email: "" });
+      function onEmail(e) {
+        setForm({ email: e.target.value });
+      }
+      return <input value={form.email} onChange={onEmail} />;
+    bug_line: 3
+    fix: 'setForm({ ...form, email: e.target.value });'
+    why: A useState setter replaces the whole value. It doesn't merge like class setState did, so the name is lost.
+  - id: react-effect-object-dep
+    type: choice
+    level: 3
+    prompt: This effect runs after every render. Why?
+    code: |
+      const opts = { id };
+      useEffect(() => {
+        fetchUser(opts);
+      }, [opts]);
+    options:
+    - opts is a new object on every render, so the dependency always changes
+    - Effects always run after every render
+    - fetchUser changes state
+    - The dependency array must be empty
+    answers:
+    - A
+    why: React compares dependencies with Object.is. Depend on id itself, or build opts inside the effect.
+  - id: react-strict-mode-twice
+    type: choice
+    level: 2
+    prompt: In development, your effect runs twice when the component appears. Why?
+    options:
+    - Strict Mode mounts, unmounts and mounts again to expose missing cleanup
+    - React has a bug in development
+    - The component is rendered by two parents
+    - The dependency array is missing
+    answers:
+    - A
+    why: This only happens in development. If running twice breaks something, the effect needs a cleanup function.
+  - id: react-context
+    type: choice
+    level: 1
+    prompt: How do you share the theme with deeply nested components without passing props through every level?
+    options:
+    - Put it in a context and read it with useContext
+    - Store it in a global variable
+    - Pass it through every component
+    - Read it from the DOM
+    answers:
+    - A
+    why: Context makes a value available to the whole tree below the provider, and components rerender when it changes.
+  - id: react-fragment
+    type: choice
+    level: 1
+    prompt: A component must return two sibling elements without an extra div around them. What do you use?
+    options:
+    - A fragment, <>...</>
+    - An array without keys
+    - Two return statements
+    - A span
+    answers:
+    - A
+    why: A fragment groups children without adding a node to the page, so it doesn't break flex or table layouts.
+  - id: react-raw-html
+    type: line
+    level: 3
+    prompt: Show the user's bio
+    code: |
+      function Bio({ user }) {
+        return (
+          <div dangerouslySetInnerHTML={{ __html: user.bio }} />
+        );
+      }
+    bug_line: 3
+    fix: <div>{user.bio}</div>
+    why: A bio containing <img onerror=...> would run script in every visitor's browser. Render it as text, or sanitize it with DOMPurify if you must allow HTML.
+  - id: react-form-reload
+    type: line
+    level: 2
+    prompt: Save the form without reloading the page
+    code: |
+      function Signup() {
+        function onSubmit(e) {
+          save(new FormData(e.target));
+        }
+        return <form onSubmit={onSubmit}>...</form>;
+      }
+    bug_line: 3
+    fix: e.preventDefault(); save(new FormData(e.target));
+    why: A form submit makes the browser load a new page by default. preventDefault stops that so your code can handle it.
+  - id: react-random-key
+    type: choice
+    level: 3
+    prompt: What goes wrong with key={Math.random()}?
+    options:
+    - Every render makes new keys, so React rebuilds every item and loses its state and focus
+    - Nothing, keys only need to be unique
+    - React shows a warning but keeps the items
+    - The list renders in random order
+    answers:
+    - A
+    why: Keys must stay the same between renders. Use an id from the data.
+  CSS:
+  - id: css-z-index
+    type: choice
+    level: 1
+    prompt: 'z-index: 999 has no effect on a div. What is the most likely reason?'
+    options:
+    - 'The element is position: static'
+    - 999 is too small
+    - z-index only works on images
+    - The div has no border
+    answers:
+    - A
+    why: 'z-index applies to positioned elements (and flex or grid children). Add position: relative.'
+  - id: css-box-model
+    type: choice
+    level: 1
+    prompt: How wide is the box on screen with default box-sizing?
+    code: |
+      .card {
+        width: 300px;
+        padding: 20px;
+        border: 5px solid;
+      }
+    options:
+    - 350px
+    - 300px
+    - 340px
+    - 310px
+    answers:
+    - A
+    why: 'The default is content-box: 300 + 20 + 20 padding + 5 + 5 border = 350. box-sizing: border-box keeps it at 300.'
+  - id: a11y-wrong
+    type: choice
+    level: 2
+    prompt: Select every statement about accessibility that is WRONG.
+    options:
+    - Decorative images can use alt=""
+    - A div with onclick is as accessible as a button
+    - Placeholder text can replace a label
+    - Color should not be the only sign of an error
+    answers:
+    - B
+    - C
+    why: A div gets no keyboard focus or role. Placeholders vanish when typing and many screen readers skip them. Use a real button and a label.
+  - id: css-flex-center
+    type: choice
+    level: 1
+    prompt: The parent has display flex. How do you center the child both ways?
+    options:
+    - justify-content center and align-items center
+    - text-align center
+    - vertical-align middle
+    - float center
+    answers:
+    - A
+    why: justify-content works along the main axis and align-items across it.
+  - id: css-specificity
+    type: choice
+    level: 2
+    prompt: Both rules match the same link. Which color shows?
+    code: |
+      #nav a { color: red; }
+      .menu a.active { color: blue; }
+    options:
+    - red
+    - blue
+    - Whichever rule comes last
+    - The parent's color
+    answers:
+    - A
+    why: One id beats any number of classes. Order only decides between rules with the same specificity.
+  - id: css-100vw
+    type: line
+    level: 2
+    prompt: Never let the image get wider than its box
+    code: |
+      .article img {
+        display: block;
+        width: 100vw;
+        height: auto;
+      }
+    bug_line: 3
+    fix: "max-width: 100%;"
+    why: 100vw is the whole window width, scrollbar included, so it overflows any narrower box.
+  - id: css-absolute
+    type: choice
+    level: 2
+    prompt: What is a position absolute element placed relative to?
+    options:
+    - The nearest ancestor with a position other than static
+    - Its parent, always
+    - The window, always
+    - The previous sibling
+    answers:
+    - A
+    why: If no ancestor is positioned, it uses the initial containing block. Add position relative to the parent you mean.
+  - id: css-visually-hidden
+    type: choice
+    level: 2
+    prompt: Hide a label from the screen but keep it for screen readers
+    options:
+    - A visually-hidden class that clips it to 1px
+    - display none
+    - visibility hidden
+    - aria-hidden true
+    answers:
+    - A
+    why: display none, visibility hidden and aria-hidden all hide it from screen readers too.
+  - id: css-rem
+    type: choice
+    level: 1
+    prompt: What is 1rem?
+    options:
+    - The font size of the html element
+    - The font size of the parent
+    - 16 pixels, always
+    - 1% of the window width
+    answers:
+    - A
+    why: rem is relative to the root. em is relative to the element's own font size.
+  - id: css-sticky-top
+    type: line
+    level: 2
+    prompt: Keep the header on screen while the page scrolls
+    code: |
+      .header {
+        position: sticky;
+        background: white;
+      }
+    bug_line: 2
+    fix: "position: sticky; top: 0;"
+    why: Sticky needs an offset like top 0 to know where to stick. Without it, it scrolls away.
+  - id: css-no-layout-space
+    type: choice
+    level: 2
+    prompt: Select every rule that takes the element out of the layout so it uses no space.
+    options:
+    - "display: none"
+    - "visibility: hidden"
+    - "position: absolute"
+    - "opacity: 0"
+    answers:
+    - A
+    - C
+    why: visibility hidden and opacity 0 make it invisible but it still takes up its space.
+  - id: css-height-percent
+    type: choice
+    level: 3
+    prompt: height 100% on a div does nothing. What is the usual reason?
+    options:
+    - Its parent has no set height
+    - The div has no content
+    - Percent heights only work with flex
+    - It needs !important
+    answers:
+    - A
+    why: A percent height is a share of the parent's height. If the parent's height depends on its content, there is nothing to share.
+  - id: css-focus-outline
+    type: line
+    level: 1
+    prompt: Style the button for keyboard users
+    code: |
+      button {
+        border-radius: 6px;
+      }
+      button:focus {
+        outline: none;
+      }
+    bug_line: 5
+    fix: Use button:focus-visible with a clear outline instead
+    why: Without a focus ring, keyboard users can't see which button they're on.
+  - id: css-margin-collapse
+    type: choice
+    level: 2
+    prompt: One paragraph has margin-bottom 20px, the next has margin-top 30px. How big is the gap?
+    options:
+    - 30px
+    - 50px
+    - 20px
+    - "0"
+    answers:
+    - A
+    why: Vertical margins between blocks collapse into the larger one. Flex and grid items don't collapse.
+  - id: a11y-icon-button
+    type: choice
+    level: 1
+    prompt: A close button only shows an ✕ icon. How do you give it a name for screen readers?
+    options:
+    - aria-label="Close"
+    - role="button"
+    - alt="Close" on the button
+    - A tooltip that appears on hover
+    answers:
+    - A
+    why: A button has no alt attribute and a hover tooltip isn't read reliably. aria-label names it.
+  - id: css-grid-minmax
+    type: line
+    level: 3
+    prompt: Three equal columns that never grow past their share
+    code: |
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+      }
+    bug_line: 3
+    fix: "grid-template-columns: repeat(3, minmax(0, 1fr));"
+    why: 1fr can't shrink below its content, so one long word or wide image makes its column wider than the others.
+  - id: a11y-contrast
+    type: choice
+    level: 2
+    prompt: "Body text is #aaa on white. Which check does it fail?"
+    options:
+    - Color contrast
+    - Alt text
+    - Heading order
+    - Focus order
+    answers:
+    - A
+    why: The ratio is about 2.3 to 1. WCAG AA asks for 4.5 to 1 for normal text.
+  - id: css-gap
+    type: choice
+    level: 1
+    prompt: Space flex items 16px apart with no extra space on the outer edges
+    options:
+    - 'gap: 16px on the container'
+    - 'margin: 16px on each item'
+    - 'padding: 16px on the container'
+    - 'justify-content: space-around'
+    answers:
+    - A
+    why: gap only adds space between items. Margins also add space at the edges, which then needs undoing.
+  - id: a11y-decorative-alt
+    type: choice
+    level: 1
+    prompt: What alt text should a purely decorative image have?
+    options:
+    - alt=""
+    - No alt attribute at all
+    - alt="image"
+    - The file name
+    answers:
+    - A
+    why: An empty alt tells screen readers to skip the image. Without alt, many read out the file name instead.
+  - id: a11y-label-for
+    type: line
+    level: 2
+    prompt: Give the email field a label that screen readers announce
+    code: |
+      <form>
+        <label>Email</label>
+        <input id="email" type="email">
+        <button>Sign up</button>
+      </form>
+    bug_line: 2
+    fix: <label for="email">Email</label>
+    why: A label only belongs to a field when for matches the input's id, or when it wraps the input. Clicking the label then focuses the field too.
+  - id: a11y-div-button
+    type: line
+    level: 2
+    prompt: Make the save control work with the keyboard
+    code: |
+      <div class="toolbar">
+        <div class="btn" onclick="save()">Save</div>
+        <a href="/help">Help</a>
+      </div>
+    bug_line: 2
+    fix: <button type="button" class="btn" onclick="save()">Save</button>
+    why: A div can't be focused and ignores Enter and Space. A button gets all of that for free and is announced as a button.
+  - id: css-mobile-first
+    type: choice
+    level: 2
+    prompt: The base CSS is for phones. Which media query adds the desktop layout?
+    options:
+    - '@media (min-width: 768px)'
+    - '@media (max-width: 768px)'
+    - '@media screen'
+    - '@media (orientation: portrait)'
+    answers:
+    - A
+    why: Mobile-first styles start small and add rules as the screen grows, so each query uses min-width.
+  - id: css-ellipsis
+    type: line
+    level: 3
+    prompt: Cut long titles to one line ending in ...
+    code: |
+      .title {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        width: 200px;
+      }
+    bug_line: 3
+    fix: 'overflow: hidden; text-overflow: ellipsis;'
+    why: text-overflow only works when the overflow is clipped. Without overflow hidden, the text just spills out of the box.
+  - id: a11y-reduced-motion
+    type: choice
+    level: 2
+    prompt: How do you turn off a big animation for people who asked their device for less motion?
+    options:
+    - '@media (prefers-reduced-motion: reduce)'
+    - '@media (prefers-color-scheme: dark)'
+    - Make the animation faster
+    - Add aria-hidden to the element
+    answers:
+    - A
+    why: Large motion can make some people feel sick. Inside that query, remove the animation or use a simple fade.
+  - id: a11y-color-only
+    type: choice
+    level: 3
+    prompt: Form errors are shown only by turning the field's border red. What is wrong?
+    options:
+    - Color alone doesn't reach people who can't see it. Add an error message in text
+    - Red is the wrong color for errors
+    - The border should be thicker
+    - Nothing is wrong
+    answers:
+    - A
+    why: Color-blind and screen reader users miss it. Link the message to the field with aria-describedby so it is read out.

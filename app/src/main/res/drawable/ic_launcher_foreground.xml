@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#1D4F96" android:pathData="M54,27 L80,42 L80,72 L54,87 L28,72 L28,42 Z" />
+    <path android:fillColor="#3D9BFF" android:pathData="M54,23 L80,38 L80,68 L54,83 L28,68 L28,38 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#55FFFFFF" android:strokeWidth="1.2"
+        android:strokeLineJoin="round" android:pathData="M54,26.5 L77,39.8 L77,66.2 L54,79.5 L31,66.2 L31,39.8 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#0B1424" android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M43,49 L36.5,45 M42,56.5 L34.5,56.5 M43,64 L36.5,68.5 M65,49 L71.5,45 M66,56.5 L73.5,56.5 M65,64 L71.5,68.5" />
+    <path android:fillColor="#00000000" android:strokeColor="#0B1424" android:strokeWidth="1.8"
+        android:strokeLineCap="round" android:pathData="M51.5,36.5 L47.5,30.5 M56.5,36.5 L60.5,30.5" />
+    <path android:fillColor="#0B1424" android:pathData="M45.8,30.5 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 Z" />
+    <path android:fillColor="#0B1424" android:pathData="M58.8,30.5 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0 Z" />
+    <path android:fillColor="#0B1424" android:pathData="M47.5,41 a6.5,6 0 1,0 13,0 a6.5,6 0 1,0 -13,0 Z" />
+    <path android:fillColor="#B8322C" android:pathData="M41,59 a13,14.5 0 1,0 26,0 a13,14.5 0 1,0 -26,0 Z" />
+    <path android:fillColor="#FF5A52" android:pathData="M41,57.5 a13,14.5 0 1,0 26,0 a13,14.5 0 1,0 -26,0 Z" />
+    <path android:fillColor="#40FFFFFF" android:pathData="M44.5,49.5 a3.6,2.2 0 1,0 7.2,0 a3.6,2.2 0 1,0 -7.2,0 Z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.3"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M49,52.5 L45,57.5 L49,62.5 M55.6,51.5 L52.4,63.5 M59,52.5 L63,57.5 L59,62.5" />
+</vector>
