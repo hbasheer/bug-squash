@@ -95,7 +95,7 @@ adb install -r app/build/outputs/apk/play/release/app-play-release.apk
 
 None of this can be done from code. The text to paste is in `LISTING.md`.
 
-1. **Privacy policy URL.** Replace `YOUR_EMAIL` in `privacy-policy.html`, host it (GitHub Pages works), and paste the URL in Policy > App content and in Store settings.
+1. **Privacy policy URL.** Host `privacy-policy.html` (GitHub Pages works), and paste the URL in Policy > App content and in Store settings. The app shows the same text under Settings > Privacy policy, from `Privacy.kt`. Change both together, a test compares them.
 2. **Data safety.** Answer "No data collected or shared": the app has no internet permission, ads SDK, analytics or accounts. One thing to check against Google's current Data safety help before you submit: the manifest has `allowBackup="true"`, so Android Auto Backup can copy progress and settings to the player's Google account. Decide whether that counts for the form, or set `allowBackup="false"` if you'd rather not back up at all.
 3. **Content rating.** Fill in the IARC questionnaire with the answers in `LISTING.md`. Expect Everyone or PEGI 3.
 4. **Target audience, ads, app access.** 16+ and 18+, no ads, no login. Answers are in `LISTING.md`.

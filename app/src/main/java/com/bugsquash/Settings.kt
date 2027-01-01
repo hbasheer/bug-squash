@@ -63,6 +63,7 @@ fun SettingsScreen(
     val counts = androidx.compose.runtime.remember { PuzzleBank.countByTopic() }
     val wallets = androidx.compose.runtime.remember { walletsFromBuild() }
     var donating by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var readingPolicy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val selectedCount = topics.sumOf { counts[it] ?: 0 }
 
     fun toggle(topic: Topic) {
@@ -117,6 +118,8 @@ fun SettingsScreen(
                         GroupDivider()
                         LinkRow("Support the dev", "Send any amount of crypto", { donating = true }, accent = C.gold)
                     }
+                    GroupDivider()
+                    LinkRow("Privacy policy", "No data collected", { readingPolicy = true })
                 }
             }
             Column(
@@ -168,6 +171,7 @@ fun SettingsScreen(
             }
         }
         if (donating) DonateOverlay(wallets, onClose = { donating = false })
+        if (readingPolicy) PrivacyOverlay(onClose = { readingPolicy = false })
     }
 }
 
